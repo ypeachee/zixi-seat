@@ -381,7 +381,8 @@
     const plan = dayPlan(day, state.birth, state.sex);
     const best = plan[0];
     const second = plan[1];
-    const faceDir = second.median > 0 ? second.dir : best.dir;
+    const opposite = { 北: '南', 南: '北', 东: '西', 西: '东', 东北: '西南', 西南: '东北', 东南: '西北', 西北: '东南' };
+    const faceDir = second.median > 0 ? second.dir : (opposite[best.dir] || best.dir);
     const roomName = state.room.name || '未命名自习室';
     const range = timeRange(sc.h);
     const relative = relativeDirection(best.dir, state.room.door);

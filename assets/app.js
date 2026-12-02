@@ -1245,7 +1245,7 @@
     const plan = buildDayPlan(day);
     const best = plan.ranked[0];
     const second = plan.ranked[1];
-    const faceDir = second.mean > 0 ? second.dir : best.dir;
+    const faceDir = second.median > 0 ? second.dir : (OPPOSITE[best.dir] || best.dir);
     const roomName = state.room.name || '未命名自习室';
     const range = timeRange(sc.h);
 
@@ -1256,7 +1256,8 @@
     const noteParts = [
       `${best.dir} 全天中位 ${formatScore(best.median)} 分（最低 ${formatScore(best.min)}，最高 ${formatScore(best.max)}）。排序用 7 个时段的中位数，单个时段的高分不会把排名拉高。`
     ];
-    if (best.mean <= 0) noteParts.push('这盘整体不旺，方位只做次要参考。');
+    if (second.median <= 0) noteParts.push(`其余方位全天中位都不高于 0，面朝取房间内侧（${faceDir}），背靠${best.dir}墙。`);
+    if (best.median <= 0) noteParts.push('这盘整体不旺，方位只做次要参考。');
     els.conclusionNote.textContent = noteParts.join(' ');
 
     els.roomSvgWrap.innerHTML = buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
