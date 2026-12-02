@@ -269,25 +269,26 @@
 
         <section class="analysis-section" aria-labelledby="analysisTitle">
           <div class="section-heading-row">
-            <h3 id="analysisTitle">盘面解析</h3>
-            <p class="soft-hint">当前时辰的奇门盘，逐项拆开。</p>
+            <h3 id="analysisTitle">全天依据</h3>
+            <p class="soft-hint">按 7 个时段综合，不再随时辰换座。</p>
           </div>
           <dl id="analysisFacts" class="facts"></dl>
 
-          <h4 class="sub-head">八方细目 <span class="sub-hint">按分数从高到低，首行为推荐</span></h4>
-          <div class="table-scroll">
-            <table class="palace-table">
-              <thead>
-                <tr><th>方位</th><th>八门</th><th>九星</th><th>天盘干</th><th>八神</th><th class="num">分数</th></tr>
-              </thead>
-              <tbody id="palaceRows"></tbody>
-            </table>
-          </div>
-
-          <h4 class="sub-head">时段对比</h4>
-          <ol id="slotCompare" class="slot-compare"></ol>
-
-          <p id="baziNote" class="bazi-note" hidden></p>
+          <details class="slot-detail">
+            <summary>分时段查看（可选）</summary>
+            <p class="soft-hint" id="slotDetailHint"></p>
+            <div class="table-scroll">
+              <table class="palace-table">
+                <thead>
+                  <tr><th>方位</th><th>八门</th><th>九星</th><th>天盘干</th><th>八神</th><th class="num">分数</th></tr>
+                </thead>
+                <tbody id="palaceRows"></tbody>
+              </table>
+            </div>
+            <h4 class="sub-head">各时段最高方位</h4>
+            <ol id="slotCompare" class="slot-compare"></ol>
+            <p id="baziNote" class="bazi-note" hidden></p>
+          </details>
 
           <h4 class="sub-head">塔罗逐张</h4>
           <ul id="tarotDetail" class="tarot-detail"></ul>

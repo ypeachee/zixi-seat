@@ -129,6 +129,7 @@
     palaceRows: document.getElementById('palaceRows'),
     slotCompare: document.getElementById('slotCompare'),
     baziNote: document.getElementById('baziNote'),
+    slotDetailHint: document.getElementById('slotDetailHint'),
     tarotDetail: document.getElementById('tarotDetail'),
     copyShareButton: document.getElementById('copyShareButton'),
     generateShareButton: document.getElementById('generateShareButton'),
@@ -1050,7 +1051,7 @@
   }
 
   function roomTypeAdvice(type, bestDir) {
-    if (type === 'hall') return '大厅型先找分区牌或座位编号，别守在入口第一排，靠里但能看见门的位置最稳。';
+    if (type === 'hall') return '大厅型先找分区牌，靠里、避开主通道，别守入口第一排。';
     if (type === 'large') return '大阅览室先按分区牌找方位，再落座。';
     if (type === 'long') return `长条形房间沿${bestDir}墙深入，不要坐在主通道上。`;
     return '小自习室座位少，确认方位后尽快坐下。';
@@ -1104,20 +1105,25 @@
     if (!els.analysisFacts) return;
 
     const dayStem = String(day.gz || '').slice(0, 1);
+    const plan = buildDayPlan(day);
+    const top = plan.ranked[0];
     const facts = [
-      ['局式', `${sc.dun} ${sc.ju} 局`],
-      ['日干支', `${day.gz} 日`],
-      ['时干支', `${sc.gz} 时`],
-      ['值符', `${sc.zf[0]} · 落${dirOfPalace(sc.zf[1])}`],
-      ['值使', `${sc.zs[0]} · 落${dirOfPalace(sc.zs[1])}`],
+      ['日期', `${day.gz} 日 · ${day.jianchu}日`],
+      ['时段跨度', `辰–戌 07:00–21:00（${plan.slots.length} 段）`],
+      ['排序方式', '七段中位数，再看最低分'],
+      ['最稳时段', `${top.bestSlot}时（${formatScore(top.values[top.bestSlot])} 分）`],
+      ['最弱时段', `${top.worstSlot}时（${formatScore(top.values[top.worstSlot])} 分）`],
+      ['推荐区中位', `${top.dir} · ${formatScore(top.median)} 分`],
       ['日干（你）', `${dayStem} · 落${dirOfPalace(sc.stem[1])}`],
-      ['时干（事）', `${sc.stem[0]} · 落${dirOfPalace(sc.zf[1])}`],
-      ['旬空', (sc.kw || []).map(dirOfPalace).join('、') || '无']
+      ['局式', `${sc.dun} ${sc.ju} 局（${state.shichen}时盘面）`]
     ];
     els.analysisFacts.innerHTML = facts.map(([k, v]) => (
       `<div class="fact"><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`
     )).join('');
 
+    if (els.slotDetailHint) {
+      els.slotDetailHint.textContent = `表格为〈${state.shichen}时〉的盘面；回第②步可以切到其他时段再看。`;
+    }
     els.palaceRows.innerHTML = ranked.map((item, index) => {
       const info = item.info || {};
       return `<tr class="${index === 0 ? 'top' : ''}">
@@ -1139,14 +1145,13 @@
     const current = slots.find((slot) => slot.name === state.shichen);
     const shown = slots.slice(0, 3);
     if (current && !shown.includes(current)) shown.push(current);
+    const ceiling = slots[0].top.score;
 
     els.slotCompare.innerHTML = shown.map((slot) => {
-      const delta = current ? slot.top.score - current.top.score : 0;
+      const gap = ceiling - slot.top.score;
       const diff = slot.name === state.shichen
-        ? '当前'
-        : (Math.abs(delta) < 0.05
-          ? '与当前持平'
-          : `比当前${delta > 0 ? '高' : '低'} ${Math.abs(delta).toFixed(1)}`);
+        ? '所选'
+        : (gap < 0.05 ? '与最高持平' : `低 ${gap.toFixed(1)}`);
       return `<li class="${slot.name === state.shichen ? 'current' : ''}">
         <span class="slot-name">${escapeHTML(slot.name)}时 <span class="mono">${escapeHTML(slot.range)}</span></span>
         <span class="slot-dir">${escapeHTML(slot.top.dir)}</span>
@@ -1191,52 +1196,93 @@
     }
   }
 
+
+  function buildDayPlan(day) {
+    const slots = Object.keys(day.shichen);
+    const per = {};
+    DIRS.forEach((dir) => {
+      per[dir] = { dir, sum: 0, min: Infinity, max: -Infinity, values: {}, bestSlot: null, worstSlot: null };
+    });
+    slots.forEach((name) => {
+      const sc = day.shichen[name];
+      scoreShichen(sc, day, state.birth, state.sex).forEach((item) => {
+        const row = per[item.dir];
+        row.values[name] = item.score;
+        row.sum += item.score;
+        row.min = Math.min(row.min, item.score);
+        row.max = Math.max(row.max, item.score);
+        if (row.bestSlot === null || item.score > row.values[row.bestSlot]) row.bestSlot = name;
+        if (row.worstSlot === null || item.score < row.values[row.worstSlot]) row.worstSlot = name;
+        if (!row.why || item.score === row.max) row.why = item.why;
+      });
+    });
+    const ranked = DIRS.map((dir) => {
+      const row = per[dir];
+      const list = slots.map((name) => row.values[name]).sort((a, b) => a - b);
+      const median = list[Math.floor(list.length / 2)];
+      return {
+        dir,
+        median,
+        mean: row.sum / slots.length,
+        min: row.min,
+        max: row.max,
+        values: row.values,
+        bestSlot: row.bestSlot,
+        worstSlot: row.worstSlot,
+        why: row.why || []
+      };
+    }).sort((a, b) => (b.median - a.median) || (b.min - a.min));
+    return { ranked, slots };
+  }
+
   function renderResult() {
     syncRoomState();
     const day = SEAT_DATA.days[state.date];
     const sc = day && day.shichen[state.shichen];
     if (!day || !sc) return;
 
-    const ranked = scoreShichen(sc, day, state.birth, state.sex);
-    const best = ranked[0];
-    const second = ranked[1];
-    const faceDir = second.score > 0 ? second.dir : best.dir;
-    const weakChart = second.score <= 0;
+    const slotRanked = scoreShichen(sc, day, state.birth, state.sex);
+    const plan = buildDayPlan(day);
+    const best = plan.ranked[0];
+    const second = plan.ranked[1];
+    const faceDir = second.mean > 0 ? second.dir : best.dir;
     const roomName = state.room.name || '未命名自习室';
     const range = timeRange(sc.h);
 
     els.resultRoomName.textContent = `${roomName} · ${state.date}`;
     els.conclusionTitle.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
-    els.conclusionMeta.textContent = `${state.shichen}时 ${range} · ${day.gz}日 ${sc.gz}时 · ${sc.dun}${sc.ju}局`;
+    els.conclusionMeta.textContent = `${day.gz}日 · 开放时段 07:00–21:00（${plan.slots.length} 个时段）综合`;
 
-    const noteParts = [windowAdvice(best.dir, state.room.wins, state.room.needs, ranked)];
-    if (weakChart) noteParts.unshift('第二高分不高于 0，这盘整体不旺；面朝同区，先求稳定。');
+    const noteParts = [
+      `${best.dir} 全天中位 ${formatScore(best.median)} 分（最低 ${formatScore(best.min)}，最高 ${formatScore(best.max)}）。排序用 7 个时段的中位数，单个时段的高分不会把排名拉高。`
+    ];
+    if (best.mean <= 0) noteParts.push('这盘整体不旺，方位只做次要参考。');
     els.conclusionNote.textContent = noteParts.join(' ');
 
     els.roomSvgWrap.innerHTML = buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
-    renderAnalysis(day, sc, ranked, best);
+    renderAnalysis(day, sc, slotRanked, best);
 
-    const slotRows = Object.entries(day.shichen)
-      .map(([shichen]) => slotSummary(shichen))
-      .filter(Boolean)
-      .sort((left, right) => right.best.score - left.best.score);
-    const backup = slotRows.find((row) => row.shichen !== state.shichen) || slotRows[1] || slotRows[0];
     const relative = relativeDirection(best.dir, state.room.door);
-    const wants = preferenceAdvice(best.dir, state.room.wins, state.room.needs, ranked);
-    const startAt = range.split('–')[0];
-    const arrivalAdvice = `目标 ${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到，${startAt} 前坐定，别踩点。${wants.join('')}`;
+    const wants = preferenceAdvice(best.dir, state.room.wins, state.room.needs, slotRanked);
+    const firstSlot = plan.slots[0];
+    const openRange = timeRange(day.shichen[firstSlot].h);
+    const startAt = openRange.split('–')[0];
+    const weakSlots = plan.slots.filter((name) => best.values[name] < 1.5);
+    const swapAdvice = weakSlots.length
+      ? `${weakSlots.join('、')}时该区偏弱（低到 ${formatScore(best.min)}）；这几个时段里如果明显走神，可在「分时段查看」里看当段最高方位，临时挪一次，其余时间不用动。`
+      : '七个时段的分数都在 1.5 分以上，一天不用换座位。';
     const actions = [
       `进门时你面朝${state.room.door}（门在背后），向${relative}走到${best.dir}区；坐下后面朝${faceDir}。${roomTypeAdvice(state.room.type, best.dir)}`,
-      arrivalAdvice,
-      `若座位满了，备选${backup.shichen}时 ${timeRange(backup.sc.h)}，该时段最高方位是${backup.best.dir}（${formatScore(backup.best.score)} 分）。`
+      `这是全天座位，不用随时辰挪动。${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到、${startAt} 前坐定即可。${wants.join('')}`,
+      swapAdvice
     ];
     els.actionList.innerHTML = actions.map((action) => `<li>${escapeHTML(action)}</li>`).join('');
 
-    const values = ranked.map((item) => item.score);
+    const values = plan.ranked.map((item) => item.median);
     const min = Math.min(...values);
     const max = Math.max(...values);
-    els.scoreBars.innerHTML = ranked.map((item, index) => {
-      const width = max === min ? 50 : 4 + ((item.score - min) / (max - min)) * 96;
+    els.scoreBars.innerHTML = plan.ranked.map((item, index) => {
+      const width = max === min ? 50 : 4 + ((item.median - min) / (max - min)) * 96;
       const basis = index < 2
         ? (item.why.length ? item.why.map((reason) => `<span class="why-chip">${escapeHTML(reason)}</span>`).join('') : '<span class="why-chip">无直接加分项</span>')
         : '';
@@ -1244,7 +1290,7 @@
         <div class="score-row">
           <span class="score-dir">${escapeHTML(item.dir)}</span>
           <span class="score-track" aria-hidden="true"><span class="score-fill" style="width:${width.toFixed(1)}%"></span></span>
-          <span class="score-number">${formatScore(item.score)}</span>
+          <span class="score-number">${formatScore(item.median)}</span>
           ${basis ? `<div class="score-why">${basis}</div>` : ''}
         </div>
       `;

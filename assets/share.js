@@ -348,6 +348,22 @@
       .replace(/'/g, '&#39;');
   }
 
+
+  function dayPlan(day, birth, sex) {
+    const slots = Object.keys(day.shichen);
+    const dirs = Object.keys(SEAT_DATA.meta.palace_dirs).map((key) => SEAT_DATA.meta.palace_dirs[key]);
+    const unique = dirs.filter((dir, i) => dirs.indexOf(dir) === i);
+    return unique.map((dir) => {
+      const values = slots.map((name) => {
+        const ranked = scoreShichen(day.shichen[name], day, birth, sex);
+        const hit = ranked.find((item) => item.dir === dir);
+        return hit ? hit.score : 0;
+      }).sort((a, b) => a - b);
+      const median = values[Math.floor(values.length / 2)];
+      return { dir, median, min: values[0], max: values[values.length - 1] };
+    }).sort((a, b) => (b.median - a.median) || (b.min - a.min));
+  }
+
   function render() {
     if (!SEAT_DATA || !TAROT_DATA) {
       els.posterConclusion.textContent = '数据文件未能加载';
@@ -362,25 +378,27 @@
     }
 
     const ranked = scoreShichen(sc, day, state.birth, state.sex);
-    const best = ranked[0];
-    const second = ranked[1];
-    const faceDir = second.score > 0 ? second.dir : best.dir;
+    const plan = dayPlan(day, state.birth, state.sex);
+    const best = plan[0];
+    const second = plan[1];
+    const faceDir = second.median > 0 ? second.dir : best.dir;
     const roomName = state.room.name || '未命名自习室';
     const range = timeRange(sc.h);
     const relative = relativeDirection(best.dir, state.room.door);
 
     els.posterRoom.textContent = roomName;
-    els.posterWhen.textContent = `${state.date} · ${state.shichen}时 ${range}`;
+    els.posterWhen.textContent = `${state.date} · 全天（辰–戌 07:00–21:00）`;
     els.posterConclusion.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
-    els.posterMeta.textContent = `${day.gz}日 · ${sc.gz}时 · ${sc.dun}${sc.ju}局`;
-    els.posterNote.textContent = windowNote(best.dir, state.room.wins, ranked);
+    els.posterMeta.textContent = `${day.gz}日 · 7 个时段中位 ${best.median.toFixed(1)} 分`;
+    els.posterNote.textContent = windowNote(best.dir, state.room.wins, ranked)
+      + `（最低 ${best.min.toFixed(1)}，最高 ${best.max.toFixed(1)}）`;
     els.shareRoomSvg.innerHTML = window.buildRoomSvg
       ? window.buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins)
       : '';
 
     const actions = [
       `进门面朝${state.room.door}，向${relative}走到${best.dir}区，坐下后面朝${faceDir}。`,
-      `提前 10–15 分钟到，先找${best.dir}区的内侧或靠墙位。`,
+      `全天座位，不用随时辰换。07:00 前坐定，先找${best.dir}区的内侧或靠墙位。`,
       roomTypeAction(state.room.type, best.dir)
     ];
     els.posterActions.innerHTML = actions

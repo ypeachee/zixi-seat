@@ -2136,3 +2136,24 @@ body:not([data-step="3"]) .draw-action-bar {
   font-weight: 500;
   vertical-align: middle;
 }
+
+.slot-detail {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.slot-detail summary {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.slot-detail summary::marker {
+  color: var(--text-3);
+}
+
+.slot-detail[open] summary {
+  margin-bottom: 12px;
+}
