@@ -137,7 +137,7 @@
           </div>
           <div class="solar-card">
             <span class="solar-label">真太阳时校正</span>
-            <p id="solarTimeText">选择城市和经度后显示。</p>
+            <p id="solarTimeText">选择城市后显示，仅作提示，不参与打分。</p>
           </div>
         </div>
 
@@ -145,6 +145,7 @@
           <h3>时段</h3>
           <span class="optional">右侧为该时段最高分方位</span>
         </div>
+        <p class="soft-hint time-basis">时间都是<b>北京时间（UTC+8）</b>，照手机走就行。时段边界固定，不随城市变化；真太阳时那一行只是提示，不参与打分。</p>
         <div id="timeChips" class="time-grid" role="group" aria-label="选择时段"></div>
         <p id="step2Error" class="inline-error" role="status" aria-live="polite"></p>
 
@@ -270,7 +271,7 @@
         <section class="analysis-section" aria-labelledby="analysisTitle">
           <div class="section-heading-row">
             <h3 id="analysisTitle">全天依据</h3>
-            <p class="soft-hint">按 7 个时段综合，不再随时辰换座。</p>
+            <p class="soft-hint">按 7 个时段综合，不再随时辰换座；时刻均为北京时间。</p>
           </div>
           <dl id="analysisFacts" class="facts"></dl>
 
@@ -320,7 +321,7 @@
       <details>
         <summary>方法说明与来源</summary>
         <p>本页只决定「坐哪一侧、几点到」，不替你分科目配比——考研四科（政治、英语、数学/专业课、专业课）怎么排，按你自己的节奏来。</p>
-        <p>方位分数按时家奇门盘面读取八门、三奇、值符、格局、年家、日煞，并在填写出生年与性别时叠加八宅权重。房间图只表达相对方位，北固定在上。真太阳时只按经度校正，不计均时差。</p>
+        <p>页面所有时间都是北京时间（UTC+8），照手机走，不用自己换算：时段边界固定为辰 07:00–09:00、巳 09:00–11:00……戌 19:00–21:00，不随城市改变；日柱与局数按东八区（Asia/Shanghai）计算。方位分数按时家奇门盘面读取八门、三奇、值符、格局、年家、日煞，并在填写出生年与性别时叠加八宅权重。房间图只表达相对方位，北固定在上。真太阳时只按经度校正、不计均时差，且只出现在提示文字里，不参与打分。</p>
         <p>塔罗采用标准 78 张牌池、加权无放回抽取和本地种子。牌池固定是牌数，不是结果：每次进入这一步都用新的随机 seed 重新洗牌，所以每次选第 1、2、3 张对应的牌都不同。3 张牌加正逆位的排列数是 78×77×76×8 ≈ 365 万种；只有拿着同一串 seed 才能复现同一次牌面（分享链接就是这么工作的）。牌义为简化生成，页面不加载外部资源。</p>
       </details>
       <p class="disclaimer">术数只作参考。</p>

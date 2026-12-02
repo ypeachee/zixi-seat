@@ -320,7 +320,7 @@
   function renderSolarTime() {
     const longitude = Number(els.longitudeInput.value);
     if (els.longitudeInput.value === '' || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      els.solarTimeText.textContent = '选择城市和经度后显示。';
+      els.solarTimeText.textContent = '选择城市后显示，仅作提示，不参与打分。';
       return;
     }
     const offset = Math.round((longitude - 120) * 4);
@@ -332,7 +332,7 @@
     } else {
       relation = '当地太阳时与北京时间基本重合（偏移 0 分钟）';
     }
-    els.solarTimeText.textContent = `按经度校正，${relation}；只做经度校正，不计均时差。`;
+    els.solarTimeText.textContent = `按经度校正，${relation}；只做经度校正，不计均时差，也不参与打分。`;
   }
 
   function calcGua(year, sex) {
@@ -1274,7 +1274,7 @@
       : '七个时段的分数都在 1.5 分以上，一天不用换座位。';
     const actions = [
       `进门时你面朝${state.room.door}（门在背后），向${relative}走到${best.dir}区；坐下后面朝${faceDir}。${roomTypeAdvice(state.room.type, best.dir)}`,
-      `这是全天座位，不用随时辰挪动。${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到、${startAt} 前坐定即可。${wants.join('')}`,
+      `这是全天座位，不用随时辰挪动。${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到、${startAt} 前坐定即可（均为北京时间）。${wants.join('')}`,
       swapAdvice
     ];
     els.actionList.innerHTML = actions.map((action) => `<li>${escapeHTML(action)}</li>`).join('');

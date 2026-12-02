@@ -497,6 +497,16 @@ input[type="date"] {
   line-height: 1.6;
 }
 
+.time-basis {
+  margin: 8px 0 24px;
+  max-width: 62ch;
+}
+
+.time-basis b {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
 #step1Hint {
   min-height: 24px;
   margin-top: 16px;
