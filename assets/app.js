@@ -1723,12 +1723,86 @@
     els.printButton.addEventListener('click', () => window.print());
   }
 
+  function initCompassMotion() {
+    const art = document.querySelector('.compass-art');
+    if (!art) return;
+    const ticks = [...art.querySelectorAll('.compass-tick')];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    if (reduce.matches) {
+      art.classList.add('is-live');
+      return;
+    }
+
+    // 刻度按角度顺序依次亮起：每条 6ms，72 条共约 430ms
+    art.classList.add('is-ready');
+    ticks.forEach((tick, index) => {
+      tick.style.setProperty('--tick-delay', `${index * 6}ms`);
+    });
+    // 注意：刻度的 animationend 会冒泡到这里，不能只挂 once
+    const clearEnter = (event) => {
+      if (event.target !== art || event.animationName !== 'compass-enter') return;
+      art.style.animation = 'none';
+      art.removeEventListener('animationend', clearEnter);
+    };
+    art.addEventListener('animationend', clearEnter);
+
+    // 慢扫针只在首屏可见时转，切到别的步骤就停
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => art.classList.toggle('is-live', entry.isIntersecting));
+      }, { threshold: 0.2 });
+      io.observe(art);
+    } else {
+      art.classList.add('is-live');
+    }
+
+    // 桌面端：罗盘随指针轻微倾斜，触摸设备不启用
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frame = 0;
+
+    const step = () => {
+      currentX += (targetX - currentX) * 0.12;
+      currentY += (targetY - currentY) * 0.12;
+      art.style.transform = `perspective(900px) rotateX(${currentY.toFixed(2)}deg) rotateY(${currentX.toFixed(2)}deg)`;
+      const moving = Math.abs(targetX - currentX) > 0.02 || Math.abs(targetY - currentY) > 0.02;
+      frame = moving ? window.requestAnimationFrame(step) : 0;
+    };
+
+    const kick = () => {
+      if (!frame) frame = window.requestAnimationFrame(step);
+    };
+
+    const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
+
+    window.addEventListener('pointermove', (event) => {
+      if (!art.offsetParent) return;
+      const rect = art.getBoundingClientRect();
+      const nx = (event.clientX - (rect.left + rect.width / 2)) / window.innerWidth;
+      const ny = (event.clientY - (rect.top + rect.height / 2)) / window.innerHeight;
+      targetX = clamp(-nx * 10, 4.5);
+      targetY = clamp(ny * 10, 4.5);
+      kick();
+    }, { passive: true });
+
+    art.addEventListener('pointerleave', () => {
+      targetX = 0;
+      targetY = 0;
+      kick();
+    });
+  }
+
   function initialize() {
     populateFieldOptions();
     els.dateInput.min = SEAT_DATA.meta.start;
     els.dateInput.max = SEAT_DATA.meta.end;
     applyStateToUI();
     bindEvents();
+    initCompassMotion();
     if (!restoreFromHash()) {
       maxStep = 1;
       setStep(1);
