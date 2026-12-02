@@ -189,14 +189,39 @@
 
   // ---- 卡面 ----
   // card: {kind:'major'|'minor', suit, index(0-21) | rank(1-14), name, position, upright}
+  var ROMAN_NUMERALS = [
+    "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"
+  ];
+
+  function suitCornerMark(suit) {
+    if (suit === "权杖") {
+      return '<path d="M103 114h4v4h-4z M108 119h4v4h-4z" fill="currentColor"/>';
+    }
+    if (suit === "圣杯") {
+      return '<circle cx="104" cy="116" r="1.6" fill="currentColor"/>' +
+        '<circle cx="108" cy="120" r="1.6" fill="currentColor"/>' +
+        '<circle cx="112" cy="116" r="1.6" fill="currentColor"/>';
+    }
+    if (suit === "宝剑") {
+      return '<path d="M108 113l5 6-5 6-5-6z" fill="currentColor"/>';
+    }
+    return '<rect x="103" y="114" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+      '<rect x="106.5" y="117.5" width="3" height="3" fill="currentColor"/>';
+  }
+
+  // card: {kind:'major'|'minor', suit, index(0-21) | rank(1-14), deckIndex(0-77)}
   function faceSVG(card) {
     var color = card.kind === "major" ? PALETTE.大 : (PALETTE[card.suit] || PALETTE.大);
+    var deckIndex = Number.isInteger(card.deckIndex) ? Math.max(0, Math.min(77, card.deckIndex)) : 0;
+    var sequence = String(deckIndex).padStart(2, "0");
     var inner = "";
 
     if (card.kind === "major") {
-      inner += '<g transform="translate(30,26)">' + (MAJOR_ART[card.index] || MAJOR_ART[0])() + "</g>";
-      inner += '<text x="60" y="118" text-anchor="middle" font-size="9" fill="currentColor" ' +
-        'font-family="Geist Mono, monospace" opacity="0.75">' + String(card.index) + "</text>";
+      var numeral = ROMAN_NUMERALS[card.index] || "0";
+      inner += '<text x="60" y="19" text-anchor="middle" font-size="9" fill="currentColor" ' +
+        'font-family="Geist Mono, monospace" opacity="0.8">' + numeral + "</text>";
+      inner += '<g transform="translate(30,29)">' + (MAJOR_ART[card.index] || MAJOR_ART[0])() + "</g>";
     } else if (card.rank >= 11) {
       // 宫廷牌：大花色符号 + 底部 1–4 点标示阶位
       var court = card.rank - 10; // 1..4
@@ -217,26 +242,29 @@
         'font-family="Geist Mono, monospace" opacity="0.75">' + card.rank + "</text>";
     }
 
+    inner += '<text x="10" y="17" text-anchor="start" font-size="7" fill="currentColor" ' +
+      'font-family="Geist Mono, monospace" opacity="0.45">' + sequence + "</text>";
+    inner += card.kind === "major"
+      ? '<text x="110" y="121" text-anchor="end" font-size="8" fill="currentColor" ' +
+        'font-family="Geist Mono, monospace" opacity="0.85">✦</text>'
+      : suitCornerMark(card.suit);
+
     return '<svg ' + NS + ' viewBox="0 0 120 132" role="img">' +
-      '<rect x="1" y="1" width="118" height="130" rx="8" fill="none" stroke="currentColor" ' +
-      'stroke-opacity="0.18" stroke-width="1"/>' +
-      '<g transform="translate(0,-6)">' + inner + "</g>" +
+      '<rect x="6" y="6" width="108" height="120" fill="none" stroke="currentColor" ' +
+      'stroke-opacity="0.35" stroke-width="1"/>' +
+      '<rect x="10" y="10" width="100" height="112" fill="none" stroke="currentColor" ' +
+      'stroke-opacity="0.12" stroke-width="1"/>' +
+      inner +
       "</svg>";
   }
 
   function backSVG() {
-    return '<svg ' + NS + ' viewBox="0 0 120 132" aria-hidden="true">' +
-      '<rect x="1" y="1" width="118" height="130" rx="8" fill="none" stroke="currentColor" ' +
-      'stroke-opacity="0.35" stroke-width="1"/>' +
-      '<rect x="9" y="9" width="102" height="114" rx="5" fill="none" stroke="currentColor" ' +
-      'stroke-opacity="0.14" stroke-width="1"/>' +
-      '<g transform="translate(60,66)" stroke="currentColor" stroke-opacity="0.45" fill="none">' +
-      polygon(0, 0, 22, 4, Math.PI / 4) +
-      polygon(0, 0, 12, 4, 0) +
-      dot(0, 0, 2.4) +
-      "</g></svg>";
+    return '<span class="tarot-back-emblem" aria-hidden="true">' +
+      '<span class="tarot-back-rule"></span>' +
+      '<span class="tarot-back-diamond"></span>' +
+      '<span class="tarot-back-rule"></span>' +
+      "</span>";
   }
-
   function colorOf(card) {
     if (!card) return PALETTE.大;
     if (card.kind === "major") return PALETTE.大;

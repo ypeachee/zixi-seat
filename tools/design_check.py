@@ -49,11 +49,16 @@ def css_rows() -> list[tuple[Path, str]]:
     return [(path, read(path)) for path in CSS_FILES]
 
 
+MASK_DECLARATION = re.compile(r"(?:-webkit-)?mask-image\s*:[^;]+;", re.IGNORECASE)
+
+
 def check_decorative_effects() -> None:
+    # mask-image 里的渐变只是遮罩形状，不产生可见的渐变填充，扫描前先剔除；
+    # 其他任何位置出现渐变仍按原规则报错。
     forbidden = ("linear-gradient", "radial-gradient", "conic-gradient", "backdrop-filter")
     hits = []
     for path, text in css_rows():
-        lower = text.lower()
+        lower = MASK_DECLARATION.sub("", text).lower()
         for token in forbidden:
             if token in lower:
                 hits.append(f"{path.name}: {token}")

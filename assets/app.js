@@ -99,6 +99,7 @@
     tarotQuestion: document.getElementById('tarotQuestion'),
     tarotFactor: document.getElementById('tarotFactor'),
     deckRemaining: document.getElementById('deckRemaining'),
+    pickTray: document.getElementById('pickTray'),
     drawError: document.getElementById('drawError'),
     deckRail: document.getElementById('deckRail'),
     tarotCards: document.getElementById('tarotCards'),
@@ -670,8 +671,12 @@
   }
 
   function deckCardMarkup(index) {
+    const offset = index - 38.5;
+    const angle = offset * 0.75;
+    const rotate = Math.abs(angle) < 0.3 ? '0' : angle.toFixed(2);
+    const lift = (Math.pow(offset / 38.5, 2) * 22).toFixed(2);
     return `
-      <button class="deck-card" type="button" role="option" data-deck-index="${index}" aria-selected="false" aria-label="第 ${index + 1} 张，未选">
+      <button class="deck-card" type="button" role="option" data-deck-index="${index}" aria-selected="false" aria-label="第 ${index + 1} 张，未选" style="--deck-rotate:${rotate}deg;--deck-lift:${lift}px">
         <span class="deck-card-face" aria-hidden="true">${window.TAROT_ART ? window.TAROT_ART.back() : ''}</span>
         <span class="deck-pick-badge" aria-hidden="true" hidden></span>
       </button>
@@ -687,12 +692,15 @@
 
   function updateDeckCards() {
     if (!els.deckRail) return;
+    const spread = selectedSpread();
+    const limit = (SPREADS[spread] || SPREADS.three).length;
+    const picksFull = state.tarot.picks.length >= limit;
     const locked = drawingLock || tarotCards.length > 0;
     els.deckRail.querySelectorAll('[data-deck-index]').forEach((card) => {
       const index = Number(card.dataset.deckIndex);
       const order = state.tarot.picks.indexOf(index);
       const selected = order >= 0;
-      const dimmed = tarotCards.length > 0 && !selected;
+      const dimmed = picksFull && !selected;
       card.classList.toggle('is-selected', selected);
       card.classList.toggle('is-dimmed', dimmed);
       card.classList.toggle('is-locked', tarotCards.length > 0);
@@ -703,7 +711,7 @@
       const badge = card.querySelector('.deck-pick-badge');
       if (badge) {
         badge.hidden = !selected;
-        badge.textContent = selected ? String(order + 1) : '';
+        badge.textContent = selected ? String(order + 1).padStart(2, '0') : '';
       }
     });
   }
@@ -712,10 +720,40 @@
     const spread = selectedSpread();
     const limit = (SPREADS[spread] || SPREADS.three).length;
     const count = state.tarot.picks.length;
-    els.pickStatus.textContent = tarotCards.length ? `已翻开 ${tarotCards.length}/${limit}` : `已选 ${count}/${limit}`;
+    els.pickStatus.innerHTML = tarotCards.length
+      ? `已翻开 <b>${tarotCards.length}</b>/${limit}`
+      : `已选 <b>${count}</b>/${limit}`;
     els.flipTarot.disabled = drawingLock || tarotCards.length > 0 || count !== limit;
     els.clearPicks.disabled = drawingLock || (!count && !tarotCards.length);
     els.deckRemaining.textContent = `${tarotDeck.length} 张背面牌`;
+    renderPickTray(limit);
+  }
+
+  function renderPickTray(limit) {
+    if (!els.pickTray) return;
+    const picks = state.tarot.picks;
+    if (!picks.length) {
+      els.pickTray.innerHTML = '';
+      els.pickTray.hidden = true;
+      return;
+    }
+    els.pickTray.hidden = false;
+    els.pickTray.innerHTML = picks
+      .map((index, order) => `<button class="pick-chip" type="button" data-pick-index="${index}" aria-label="第 ${order + 1} 张已选，点击查看">${String(order + 1).padStart(2, '0')}</button>`)
+      .join('') + `<span class="pick-tray-total">/${limit}</span>`;
+  }
+
+  function scrollDeckToPick(index) {
+    if (!els.deckRail) return;
+    const card = els.deckRail.querySelector(`[data-deck-index="${index}"]`);
+    if (!card) return;
+    const railRect = els.deckRail.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const delta = cardRect.left - railRect.left - (railRect.width - cardRect.width) / 2;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    els.deckRail.scrollBy({ left: delta, behavior: reduce ? 'auto' : 'smooth' });
+    card.classList.add('is-flash');
+    window.setTimeout(() => card.classList.remove('is-flash'), 520);
   }
 
   function selectDeckCard(index) {
@@ -749,7 +787,7 @@
     };
   }
 
-  function cardMarkup(card) {
+  function cardMarkup(card, deckIndex) {
     const orientation = card.upright ? '正位' : '逆位';
     const base = card.kind === 'major'
       ? (card.upright ? card.up : card.rev)
@@ -774,7 +812,8 @@
         kind: card.kind,
         suit: card.suit ? card.suit.s : '',
         index: card.index,
-        rank: card.rank ? card.rank.i : 0
+        rank: card.rank ? card.rank.i : 0,
+        deckIndex: Number.isInteger(deckIndex) ? deckIndex : 0
       })
       : '';
     return `
@@ -828,28 +867,49 @@
   function revealTarotCards(animate) {
     els.tarotCards.dataset.count = String(tarotCards.length);
     els.tarotCards.style.setProperty('--tarot-cols', String(Math.min(3, Math.max(1, tarotCards.length))));
-    els.tarotCards.innerHTML = tarotCards.map((card) => cardMarkup(card)).join('');
+    els.tarotCards.innerHTML = tarotCards.map((card, index) => cardMarkup(card, state.tarot.picks[index])).join('');
     const cards = Array.from(els.tarotCards.querySelectorAll('.tarot-card'));
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timers = [];
+    const clearTimers = () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.length = 0;
+    };
     const revealAll = () => {
+      clearTimers();
       cards.forEach((card) => {
+        const inner = card.querySelector('.tarot-card-inner');
         card.classList.remove('is-drawing');
+        card.classList.remove('is-landing');
         card.classList.add('is-revealed');
+        if (inner) inner.style.transitionDelay = '';
       });
     };
     if (!animate || reduced || document.hidden) {
       revealAll();
       return;
     }
+    const flipDuration = 480;
+    const stagger = 120;
+    const settleDelay = 60;
+    const landingDuration = 160;
     document.addEventListener('visibilitychange', revealAll, { once: true });
     cards.forEach((card, index) => {
-      card.classList.add('is-drawing');
       const inner = card.querySelector('.tarot-card-inner');
-      if (inner) inner.style.transitionDelay = `${index * 120}ms`;
+      const start = index * stagger;
+      // 强制一次回流：卡片是同一帧插入的，不这么做浏览器会跳过 480ms 过渡直接翻到 180°
+      void card.offsetWidth;
+      card.classList.add('is-drawing');
+      if (inner) inner.style.transitionDelay = `${start}ms`;
+      timers.push(window.setTimeout(() => {
+        card.classList.remove('is-drawing');
+        card.classList.add('is-revealed', 'is-landing');
+        if (inner) inner.style.transitionDelay = '';
+      }, flipDuration + start));
+      timers.push(window.setTimeout(() => {
+        card.classList.remove('is-landing');
+      }, flipDuration + start + settleDelay + landingDuration + 20));
     });
-    // 不依赖 transitionend / rAF：后台标签页会节流甚至冻结两者
-    window.requestAnimationFrame(() => window.requestAnimationFrame(revealAll));
-    window.setTimeout(revealAll, 80);
   }
 
   function showTarotSeed() {
@@ -1717,6 +1777,14 @@
         if (!button.disabled && target <= maxStep) setStep(target);
       });
     });
+
+    if (els.pickTray) {
+      els.pickTray.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-pick-index]');
+        if (!chip) return;
+        scrollDeckToPick(Number(chip.dataset.pickIndex));
+      });
+    }
 
     els.copyShareButton.addEventListener('click', copyShareLink);
     els.generateShareButton.addEventListener('click', openSharePage);
