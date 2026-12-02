@@ -279,8 +279,8 @@ body.share-page {
 }
 
 .poster-qr {
-  width: 132px;
-  height: 132px;
+  width: 168px;
+  height: 168px;
   padding: 5px;
   border: 1px solid #d8d1c5;
   background: #fff;
@@ -294,7 +294,7 @@ body.share-page {
 }
 
 .poster-url {
-  max-width: 132px;
+  max-width: 168px;
   margin: 2mm auto 0;
   overflow-wrap: anywhere;
   color: var(--poster-muted);
@@ -410,4 +410,11 @@ body.share-page {
     width: 120px;
     height: 120px;
   }
+}
+
+.poster-qr-label {
+  margin: 0 0 2mm;
+  color: var(--poster-muted);
+  font-size: 8pt;
+  letter-spacing: 0.04em;
 }
