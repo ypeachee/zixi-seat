@@ -1920,3 +1920,17 @@ body:not([data-step="3"]) .draw-action-bar {
   height: 7px;
   border-radius: 50%;
 }
+
+.deck-counter-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.deck-seed-hint {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}

@@ -107,6 +107,7 @@
     clearPicks: document.getElementById('clearPicks'),
     tarotSeedPanel: document.getElementById('tarotSeedPanel'),
     tarotSeedText: document.getElementById('tarotSeedText'),
+    deckSeedHint: document.getElementById('deckSeedHint'),
     tarotSeedInput: document.getElementById('tarotSeedInput'),
     reproduceSeed: document.getElementById('reproduceSeed'),
     redrawTarot: document.getElementById('redrawTarot'),
@@ -358,6 +359,16 @@
       scores[dir].why.push(label);
     }
 
+    const palaceInfo = {};
+    sc.p.forEach((row) => {
+      const dir0 = SEAT_DATA.meta.palace_dirs[String(Number(row[0]))];
+      if (!dir0) return;
+      palaceInfo[dir0] = {
+        palace: Number(row[0]), door: row[1], star: row[2],
+        sky: row[3] || '', earth: row[4] || '', god: row[5] || ''
+      };
+    });
+
     sc.p.forEach((row) => {
       const palace = Number(row[0]);
       const dir = SEAT_DATA.meta.palace_dirs[String(palace)];
@@ -402,6 +413,10 @@
         add(gua[name], HOUSE_SCORE[name], `八宅${name} ${signed(HOUSE_SCORE[name])}`);
       });
     }
+
+    Object.keys(scores).forEach((dir) => {
+      scores[dir].info = palaceInfo[dir] || null;
+    });
 
     return Object.values(scores).sort((left, right) => {
       if (right.score !== left.score) return right.score - left.score;
@@ -543,6 +558,9 @@
       state.tarot.picks = [];
     }
     renderTarotFactor(false);
+    if (els.deckSeedHint) {
+      els.deckSeedHint.textContent = `本次牌堆 seed ${state.tarot.seed} · 每次进入本步重新洗牌`;
+    }
     renderDeckRail();
     updateDeckActionState();
     if (tarotCards.length && validateTarotPicks(state.tarot.picks, spread)) {
@@ -825,6 +843,9 @@
   function showTarotSeed() {
     els.tarotSeedPanel.hidden = false;
     els.tarotSeedText.textContent = String(state.tarot.seed);
+    if (els.deckSeedHint) {
+      els.deckSeedHint.textContent = `本次牌堆 seed ${state.tarot.seed} · 每次进入本步重新洗牌`;
+    }
     els.tarotSeedInput.value = `${state.tarot.seed},${state.tarot.picks.join(',')}`;
     els.seedError.textContent = '';
   }
