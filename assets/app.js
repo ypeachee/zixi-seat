@@ -719,20 +719,19 @@
     `);
 
     let faceArrow = '';
-    if (faceDir && faceDir !== bestDir && positions[faceDir]) {
+    const FACE_VEC = {
+      北: [0, -1], 东北: [0.707, -0.707], 东: [1, 0], 东南: [0.707, 0.707],
+      南: [0, 1], 西南: [-0.707, 0.707], 西: [-1, 0], 西北: [-0.707, -0.707]
+    };
+    if (faceDir && FACE_VEC[faceDir] && positions[bestDir]) {
       const [bx, by] = positions[bestDir];
-      const [fx, fy] = positions[faceDir];
-      const x1 = gridX + bx * cell + cell / 2;
-      const y1 = gridY + by * cell + cell / 2;
-      const x2 = gridX + fx * cell + cell / 2;
-      const y2 = gridY + fy * cell + cell / 2;
-      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-      const ux = (x2 - x1) / len;
-      const uy = (y2 - y1) / len;
-      const sx = x1 + ux * 22;
-      const sy = y1 + uy * 22;
-      const ex = x2 - ux * 34;
-      const ey = y2 - uy * 34;
+      const [ux, uy] = FACE_VEC[faceDir];
+      const cx = gridX + bx * cell + cell / 2;
+      const cy = gridY + by * cell + 60;
+      const sx = cx + ux * 9;
+      const sy = cy + uy * 9;
+      const ex = cx + ux * 46;
+      const ey = cy + uy * 46;
       faceArrow = `<line class="face-arrow" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" marker-end="url(#faceArrowHead)"></line>`;
     }
 
@@ -752,7 +751,7 @@
         ${faceArrow}
         ${doorMark}
         ${windowMark}
-        <text class="map-note" x="28" y="294">北在上 · 门在你进门时的背后</text>
+        <text class="map-note" x="28" y="294">北在上 · 门＝入口，进门时在你背后</text>
       </svg>
     `;
   }
@@ -886,7 +885,7 @@
     const range = timeRange(sc.h);
 
     els.resultRoomName.textContent = `${roomName} · ${state.date}`;
-    els.conclusionTitle.innerHTML = `坐 <strong>${escapeHTML(best.dir)}</strong> 区，面朝 <strong>${escapeHTML(faceDir)}</strong>`;
+    els.conclusionTitle.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
     els.conclusionMeta.textContent = `${state.shichen}时 ${range} · ${day.gz}日 ${sc.gz}时 · ${sc.dun}${sc.ju}局`;
 
     const noteParts = [windowAdvice(best.dir, state.room.win, state.room.needs)];
@@ -907,7 +906,7 @@
     const actions = [
       `进门时你面朝${state.room.door}（门在背后），向${relative}走到${best.dir}区；坐下后面朝${faceDir}。${roomTypeAdvice(state.room.type, best.dir)}`,
       arrivalAdvice,
-      `若座位满了，备选${backup.shichen}时 ${timeRange(backup.sc.h)}（最高${backup.best.dir}，${formatScore(backup.best.score)} 分）。`
+      `若座位满了，备选${backup.shichen}时 ${timeRange(backup.sc.h)}，该时段最高方位是${backup.best.dir}（${formatScore(backup.best.score)} 分）。`
     ];
     els.actionList.innerHTML = actions.map((action) => `<li>${escapeHTML(action)}</li>`).join('');
 
