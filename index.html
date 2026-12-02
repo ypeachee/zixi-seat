@@ -1,0 +1,297 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111010">
+  <link rel="icon" href="data:,">
+  <title>自习选位 · 今天坐哪里</title>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand-row">
+        <div>
+          <p class="eyebrow">奇门 × 黄历 × 塔罗</p>
+          <h1>自习选位</h1>
+        </div>
+        <p class="brand-note">房间、时间、牌面，最后只留一个可执行的位置。</p>
+      </div>
+      <nav class="step-nav" aria-label="填写进度">
+        <button type="button" class="step-link" data-step="1" aria-current="step"><span class="step-number">①</span><span>房间</span></button>
+        <button type="button" class="step-link" data-step="2" disabled><span class="step-number">②</span><span>时间</span></button>
+        <button type="button" class="step-link" data-step="3" disabled><span class="step-number">③</span><span>抽牌</span></button>
+        <button type="button" class="step-link" data-step="4" disabled><span class="step-number">④</span><span>结果</span></button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="step1" class="step-panel" data-step="1" aria-labelledby="step1Title">
+        <div class="panel-heading">
+          <p class="eyebrow">01 / 房间</p>
+          <h2 id="step1Title">先把空间说明白</h2>
+          <p>不确定的项可以留白；窗户和出生信息只会作为文案与附加权重。</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field field-wide">
+            <label for="roomNameInput">自习室名称 <span class="optional">选填，最多 20 字</span></label>
+            <input id="roomNameInput" type="text" maxlength="20" autocomplete="off" placeholder="例如：图书馆三楼东侧">
+          </div>
+
+          <div class="field">
+            <label for="citySelect">城市</label>
+            <select id="citySelect" autocomplete="off">
+              <option value="">请选择城市</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="longitudeInput">经度</label>
+            <input id="longitudeInput" type="number" min="-180" max="180" step="0.01" inputmode="decimal" placeholder="选择城市后自动带出">
+          </div>
+
+          <div class="field">
+            <label for="doorSelect">进门后我面朝</label>
+            <select id="doorSelect">
+              <option value="">请选择方位</option>
+              <option value="北">北</option>
+              <option value="东北">东北</option>
+              <option value="东">东</option>
+              <option value="东南">东南</option>
+              <option value="南">南</option>
+              <option value="西南">西南</option>
+              <option value="西">西</option>
+              <option value="西北">西北</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="winSelect">窗户在哪</label>
+            <select id="winSelect">
+              <option value="none">没有窗 / 不确定</option>
+              <option value="北">北</option>
+              <option value="东北">东北</option>
+              <option value="东">东</option>
+              <option value="东南">东南</option>
+              <option value="南">南</option>
+              <option value="西南">西南</option>
+              <option value="西">西</option>
+              <option value="西北">西北</option>
+            </select>
+          </div>
+
+          <fieldset class="field field-wide">
+            <legend>房间类型</legend>
+            <div class="segmented">
+              <label><input type="radio" name="roomType" value="small" checked><span>小自习室（&lt;30 座）</span></label>
+              <label><input type="radio" name="roomType" value="large"><span>大阅览室</span></label>
+              <label><input type="radio" name="roomType" value="long"><span>长条形</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field field-wide">
+            <legend>我在意 <span class="optional">可多选</span></legend>
+            <div class="chip-group" id="needChips">
+              <button type="button" class="choice-chip" data-need="安静" aria-pressed="false">安静</button>
+              <button type="button" class="choice-chip" data-need="靠窗" aria-pressed="false">靠窗</button>
+              <button type="button" class="choice-chip" data-need="靠墙" aria-pressed="false">靠墙</button>
+              <button type="button" class="choice-chip" data-need="有插座" aria-pressed="false">有插座</button>
+              <button type="button" class="choice-chip" data-need="少人走动" aria-pressed="false">少人走动</button>
+              <button type="button" class="choice-chip" data-need="没要求" aria-pressed="false">没要求</button>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="birthYearInput">出生年 <span class="optional">选填</span></label>
+            <input id="birthYearInput" type="number" min="1900" max="2100" step="1" inputmode="numeric" placeholder="用于八宅加权">
+          </div>
+
+          <div class="field">
+            <label for="sexSelect">性别 <span class="optional">选填</span></label>
+            <select id="sexSelect">
+              <option value="">未选择</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="step1Hint" class="soft-hint" aria-live="polite"></p>
+        <p id="step1Error" class="inline-error" role="status" aria-live="polite"></p>
+
+        <div class="step-actions">
+          <span></span>
+          <button id="next1" class="button primary" type="button">下一步</button>
+        </div>
+      </section>
+
+      <section id="step2" class="step-panel" data-step="2" aria-labelledby="step2Title" hidden>
+        <div class="panel-heading">
+          <p class="eyebrow">02 / 时间</p>
+          <h2 id="step2Title">选一个能坐下来的时段</h2>
+          <p>盘面按所选日期的真实数据读取，不在这里写死方位。</p>
+        </div>
+
+        <div class="time-top-grid">
+          <div class="field">
+            <label for="dateInput">日期</label>
+            <input id="dateInput" type="date">
+          </div>
+          <div class="solar-card">
+            <span class="solar-label">真太阳时校正</span>
+            <p id="solarTimeText">选择城市和经度后显示。</p>
+          </div>
+        </div>
+
+        <div class="section-label-row">
+          <h3>时段</h3>
+          <span class="optional">右侧为该时段最高分方位</span>
+        </div>
+        <div id="timeChips" class="time-grid" role="group" aria-label="选择时段"></div>
+        <p id="step2Error" class="inline-error" role="status" aria-live="polite"></p>
+
+        <div class="step-actions">
+          <button id="prev2" class="button ghost" type="button">上一步</button>
+          <button id="next2" class="button primary" type="button">下一步</button>
+        </div>
+      </section>
+
+      <section id="step3" class="step-panel" data-step="3" aria-labelledby="step3Title" hidden>
+        <div class="panel-heading">
+          <p class="eyebrow">03 / 抽牌</p>
+          <h2 id="step3Title">给当下加一层观察</h2>
+          <p>塔罗只作提醒，不替你保证结果。抽牌可以跳过，跳过就不显示塔罗小结。</p>
+        </div>
+
+        <div class="field">
+          <label for="tarotQuestion">问题 <span class="optional">选填，最多 40 字</span></label>
+          <input id="tarotQuestion" type="text" maxlength="40" placeholder="今天去自习顺不顺">
+        </div>
+
+        <fieldset class="field">
+          <legend>牌阵</legend>
+          <div class="segmented spread-options">
+            <label><input type="radio" name="spread" value="single"><span>单张</span></label>
+            <label><input type="radio" name="spread" value="three" checked><span>过去 · 现在 · 未来</span></label>
+            <label><input type="radio" name="spread" value="diamond"><span>五牌 · 核心到建议</span></label>
+          </div>
+        </fieldset>
+
+        <div class="tarot-toolbar">
+          <button id="drawTarot" class="button primary" type="button">抽牌</button>
+          <p id="tarotFactor" class="soft-hint"></p>
+        </div>
+        <p id="drawError" class="inline-error" role="status" aria-live="polite"></p>
+
+        <div id="tarotCards" class="tarot-grid" aria-live="polite"></div>
+
+        <div id="tarotSeedPanel" class="seed-panel" hidden>
+          <div>
+            <span class="seed-label">seed</span>
+            <code id="tarotSeedText">-</code>
+          </div>
+          <div class="seed-reproduce">
+            <label for="tarotSeedInput">用这个 seed 复现</label>
+            <div class="inline-control">
+              <input id="tarotSeedInput" type="text" inputmode="numeric" autocomplete="off" placeholder="输入 seed">
+              <button id="reproduceSeed" class="button small" type="button">复现</button>
+            </div>
+          </div>
+          <p class="tarot-disclaimer">简化牌义（按花色×数字组合生成），不是正典逐张释义。</p>
+          <p id="seedError" class="inline-error" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="step-actions">
+          <button id="prev3" class="button ghost" type="button">上一步</button>
+          <div class="action-cluster">
+            <button id="skipTarot" class="button ghost" type="button">跳过抽牌</button>
+            <button id="next3" class="button primary" type="button" disabled>查看结果</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="step4" class="step-panel result-panel" data-step="4" aria-labelledby="step4Title" hidden>
+        <div class="result-intro">
+          <p id="resultRoomName" class="eyebrow">自习室</p>
+          <h2 id="step4Title">今天的学习位置</h2>
+        </div>
+
+        <div class="conclusion-block">
+          <p id="conclusionTitle" class="conclusion-title"></p>
+          <p id="conclusionMeta" class="conclusion-meta"></p>
+          <p id="conclusionNote" class="soft-hint"></p>
+        </div>
+
+        <div class="result-grid">
+          <figure class="diagram-card">
+            <div id="roomSvgWrap" class="room-svg-wrap"></div>
+            <figcaption class="legend" aria-label="房间示意图图例">
+              <span><i class="swatch recommended"></i>推荐落座区</span>
+              <span><i class="swatch room"></i>房间分区</span>
+              <span><i class="swatch door"></i>门（在你背后）</span>
+              <span><i class="swatch window"></i>窗</span>
+              <span><b>朝此</b> = 面朝方向</span>
+            </figcaption>
+          </figure>
+
+          <div class="advice-card">
+            <p class="section-kicker">行动建议</p>
+            <ol id="actionList" class="action-list"></ol>
+          </div>
+        </div>
+
+        <section class="score-section" aria-labelledby="scoreTitle">
+          <div class="section-heading-row">
+            <div>
+              <p class="section-kicker">盘面拆解</p>
+              <h3 id="scoreTitle">八方位分数</h3>
+            </div>
+            <p class="soft-hint">最高分落座，第二高分决定朝向。</p>
+          </div>
+          <div id="scoreBars" class="score-bars"></div>
+        </section>
+
+        <section id="tarotSummaryWrap" class="summary-card" aria-labelledby="tarotSummaryTitle" hidden>
+          <p class="section-kicker">塔罗小结</p>
+          <h3 id="tarotSummaryTitle">把牌面收成一个动作</h3>
+          <p id="tarotSummary"></p>
+        </section>
+
+        <section class="share-card" aria-labelledby="shareTitle">
+          <div>
+            <p class="section-kicker">带走这次选择</p>
+            <h3 id="shareTitle">分享或打印</h3>
+            <p class="soft-hint">链接会把当前选择写进地址栏，不经过服务器。</p>
+          </div>
+          <div class="share-actions">
+            <button id="copyShareButton" class="button primary" type="button">复制分享链接</button>
+            <button id="printButton" class="button ghost" type="button">打印 / 存 PDF</button>
+            <p id="copyShareStatus" class="soft-hint" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>所有计算在你的浏览器里完成，本站没有后端，不上传任何输入，也不写本地存储；关掉页面数据就没了。</p>
+      <details>
+        <summary>方法说明与来源</summary>
+        <p>方位分数按时家奇门盘面读取八门、三奇、值符、格局、年家、日煞，并在填写出生年与性别时叠加八宅权重。房间图只表达相对方位，北固定在上。真太阳时只按经度校正，不计均时差。</p>
+        <p>塔罗采用固定牌池、加权无放回抽取和本地种子，牌义为简化生成。页面不加载外部资源。</p>
+      </details>
+      <p class="disclaimer">术数只作参考。</p>
+    </footer>
+  </div>
+
+  <noscript><p class="noscript">这个页面需要启用 JavaScript 才能完成选择。</p></noscript>
+  <script src="data/cities.js"></script>
+  <script src="data/seat.js"></script>
+  <script src="data/tarot.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
+
+
+

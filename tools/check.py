@@ -1,0 +1,334 @@
+﻿#!/usr/bin/env python3
+"""Static and business-rule checks for the zixi-seat site."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "index.html"
+ASSETS = ROOT / "assets"
+DATA = ROOT / "data"
+
+FAILURES = 0
+
+
+def report(ok: bool, label: str, detail: str = "") -> None:
+    global FAILURES
+    status = "PASS" if ok else "FAIL"
+    suffix = f" - {detail}" if detail else ""
+    print(f"{status} {label}{suffix}")
+    if not ok:
+        FAILURES += 1
+
+
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8-sig")
+
+
+def parse_window_json(filename: str, variable: str) -> Any:
+    text = read_text(DATA / filename)
+    match = re.fullmatch(
+        rf"\s*window\.{re.escape(variable)}\s*=\s*(.*?)\s*;\s*",
+        text,
+        flags=re.DOTALL,
+    )
+    if not match:
+        raise ValueError(f"window.{variable} assignment not found")
+    return json.loads(match.group(1))
+
+
+def check_local_references() -> None:
+    html = read_text(INDEX)
+    references = re.findall(
+        r"<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*['\"]([^'\"]+)['\"]",
+        html,
+        flags=re.IGNORECASE,
+    )
+    missing = []
+    for reference in references:
+        if reference.startswith(("data:", "#")):
+            continue
+        target = (ROOT / reference).resolve()
+        try:
+            target.relative_to(ROOT.resolve())
+        except ValueError:
+            missing.append(reference)
+            continue
+        if not target.is_file():
+            missing.append(reference)
+    report(not missing, "1. index.html local references", ", ".join(missing))
+
+
+def check_forbidden_resources() -> None:
+    banned = ("http://", "https://", "fetch(", "XMLHttpRequest", "localStorage", "sessionStorage")
+    files = [INDEX]
+    for directory in (ASSETS, DATA):
+        if directory.is_dir():
+            files.extend(path for path in directory.rglob("*") if path.is_file())
+    violations = []
+    for path in files:
+        try:
+            text = read_text(path)
+        except UnicodeDecodeError:
+            violations.append(f"{path.name}: non-UTF-8")
+            continue
+        for token in banned:
+            if token in text:
+                violations.append(f"{path.relative_to(ROOT)}: {token}")
+    report(not violations, "2. no external or browser-storage resources", "; ".join(violations))
+
+
+def check_data_files() -> None:
+    try:
+        seat = parse_window_json("seat.js", "SEAT_DATA")
+        tarot = parse_window_json("tarot.js", "TAROT")
+        cities = parse_window_json("cities.js", "CITIES")
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        report(False, "3. data files parse and have required shape", str(error))
+        return
+
+    problems = []
+    days = seat.get("days", {}) if isinstance(seat, dict) else {}
+    if len(days) < 30:
+        problems.append(f"seat days={len(days)} (<30)")
+    if not isinstance(tarot, dict) or len(tarot.get("majors", [])) != 22:
+        problems.append("tarot majors != 22")
+    if not isinstance(tarot, dict) or len(tarot.get("ranks", [])) != 14:
+        problems.append("tarot ranks != 14")
+    if not isinstance(cities, list) or not cities:
+        problems.append("cities empty")
+
+    for date, day in days.items():
+        shichen = day.get("shichen", {})
+        if len(shichen) != 7:
+            problems.append(f"{date} shichen={len(shichen)}")
+            continue
+        for name, sc in shichen.items():
+            rows = sc.get("p", [])
+            if len(rows) != 8:
+                problems.append(f"{date} {name} p={len(rows)}")
+
+    report(not problems, "3. data files parse and have required shape", "; ".join(problems[:8]))
+
+
+def check_dom_ids() -> None:
+    html = read_text(INDEX)
+    app = read_text(ASSETS / "app.js")
+    html_ids = set(re.findall(r"\bid\s*=\s*['\"]([^'\"]+)['\"]", html))
+    used_ids = set(re.findall(r"document\.getElementById\(\s*['\"]([^'\"]+)['\"]\s*\)", app))
+    missing = sorted(used_ids - html_ids)
+    report(bool(used_ids) and not missing, "4. app.js element ids exist in index.html", ", ".join(missing))
+
+
+MEN_SCORE = {
+    "开门": 3.0,
+    "生门": 2.5,
+    "休门": 2.0,
+    "景门": -0.5,
+    "杜门": -0.5,
+    "惊门": -2.0,
+    "伤门": -2.0,
+    "死门": -3.0,
+}
+HOUSE_SCORE = {
+    "生气": 3.0,
+    "天医": 2.5,
+    "延年": 2.0,
+    "伏位": 1.0,
+    "祸害": -1.0,
+    "六煞": -1.5,
+    "五鬼": -2.5,
+    "绝命": -3.0,
+}
+GUA = {
+    1: {"g": "坎", "生气": "东南", "延年": "南", "天医": "东", "伏位": "北", "祸害": "西", "六煞": "西北", "五鬼": "东北", "绝命": "西南"},
+    2: {"g": "坤", "生气": "东北", "延年": "西北", "天医": "西", "伏位": "西南", "祸害": "东", "六煞": "南", "五鬼": "东南", "绝命": "北"},
+    3: {"g": "震", "生气": "南", "延年": "东南", "天医": "北", "伏位": "东", "祸害": "西南", "六煞": "东北", "五鬼": "西北", "绝命": "西"},
+    4: {"g": "巽", "生气": "北", "延年": "东", "天医": "南", "伏位": "东南", "祸害": "西北", "六煞": "西", "五鬼": "西南", "绝命": "东北"},
+    6: {"g": "乾", "生气": "西", "延年": "西南", "天医": "东北", "伏位": "西北", "祸害": "东南", "六煞": "北", "五鬼": "东", "绝命": "南"},
+    7: {"g": "兑", "生气": "西北", "延年": "东北", "天医": "西南", "伏位": "西", "祸害": "北", "六煞": "东南", "五鬼": "南", "绝命": "东"},
+    8: {"g": "艮", "生气": "西南", "延年": "西", "天医": "西北", "伏位": "东北", "祸害": "南", "六煞": "东", "五鬼": "北", "绝命": "东南"},
+    9: {"g": "离", "生气": "东", "延年": "北", "天医": "东南", "伏位": "南", "祸害": "东北", "六煞": "西南", "五鬼": "西", "绝命": "西北"},
+}
+DIRS = ("北", "东北", "东", "东南", "南", "西南", "西", "西北")
+
+
+def parse_direction(value: Any) -> str:
+    match = re.search(r"(东北|东南|西北|西南|东|南|西|北)", str(value or ""))
+    return match.group(1) if match else ""
+
+
+def calc_gua(year: int, sex: str) -> int:
+    digit_sum = sum(int(digit) for digit in str(year))
+    if sex == "male":
+        gua = 11 - (digit_sum % 9)
+        if gua > 9:
+            gua -= 9
+        if gua == 5:
+            gua = 2
+    else:
+        gua = (digit_sum % 9) + 4
+        if gua > 9:
+            gua -= 9
+        if gua == 5:
+            gua = 8
+    return gua
+
+
+def score_palaces(seat: dict[str, Any], day: dict[str, Any], sc: dict[str, Any], birth: int | None = None, sex: str = "") -> list[tuple[str, float]]:
+    scores = {direction: 0.0 for direction in DIRS}
+
+    for row in sc["p"]:
+        palace = int(row[0])
+        direction = seat["meta"]["palace_dirs"].get(str(palace))
+        if not direction:
+            continue
+        door = row[1]
+        if door in MEN_SCORE:
+            scores[direction] += MEN_SCORE[door]
+        if any(stem in str(row[3]) for stem in "乙丙丁"):
+            scores[direction] += 1.5
+        if int(sc["zf"][1]) == palace:
+            scores[direction] += 1.0
+        if any(pattern[0] == "三奇配吉门" and int(pattern[1]) == palace for pattern in sc["pat"]):
+            scores[direction] += 2.0
+
+    year = day.get("year", {})
+    wuhuang = parse_direction(year.get("wuhuang"))
+    erhei = parse_direction(year.get("erhei"))
+    sansha = parse_direction(year.get("sansha"))
+    if wuhuang:
+        scores[wuhuang] -= 2.5
+    if erhei:
+        scores[erhei] -= 1.5
+    if sansha:
+        scores[sansha] -= 1.0
+    day_sha = re.search(r"煞\s*(东北|东南|西北|西南|东|南|西|北)", str(day.get("chong", "")))
+    if day_sha:
+        scores[day_sha.group(1)] -= 1.0
+
+    if birth is not None and sex in {"male", "female"}:
+        gua = GUA[calc_gua(birth, sex)]
+        for name, points in HOUSE_SCORE.items():
+            scores[gua[name]] += points
+
+    order = {direction: index for index, direction in enumerate(DIRS)}
+    return sorted(scores.items(), key=lambda item: (-item[1], order[item[0]]))
+
+
+def check_business_scores() -> None:
+    try:
+        seat = parse_window_json("seat.js", "SEAT_DATA")
+        day = seat["days"]["2026-12-05"]
+        sc = day["shichen"]["辰"]
+        baseline = score_palaces(seat, day, sc)
+        with_birth = score_palaces(seat, day, sc, 2004, "male")
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+        report(False, "5. baseline 2026-12-05 辰 scoring", str(error))
+        report(False, "6. 2004 male eight-house scoring", str(error))
+        return
+
+    baseline_ok = (
+        baseline[0][0] == "东北"
+        and abs(baseline[0][1] - 6.5) < 1e-9
+        and baseline[1][0] == "东南"
+        and abs(baseline[1][1] - 6.0) < 1e-9
+    )
+    report(
+        baseline_ok,
+        "5. baseline 2026-12-05 辰 scoring",
+        f"{baseline[0][0]} {baseline[0][1]:.1f}, {baseline[1][0]} {baseline[1][1]:.1f}",
+    )
+
+    birth_ok = (
+        calc_gua(2004, "male") == 2
+        and with_birth[0][0] == "东北"
+        and abs(with_birth[0][1] - 9.5) < 1e-9
+        and with_birth[1][0] == "东南"
+        and abs(with_birth[1][1] - 3.5) < 1e-9
+    )
+    report(
+        birth_ok,
+        "6. 2004 male eight-house scoring",
+        f"gua={calc_gua(2004, 'male')}, {with_birth[0][0]} {with_birth[0][1]:.1f}, {with_birth[1][0]} {with_birth[1][1]:.1f}",
+    )
+
+
+def mulberry32(seed: int):
+    value = seed & 0xFFFFFFFF
+    mask = 0xFFFFFFFF
+
+    def imul(left: int, right: int) -> int:
+        return (left * right) & mask
+
+    def random_value() -> float:
+        nonlocal value
+        value = (value + 0x6D2B79F5) & mask
+        result = imul(value ^ (value >> 15), 1 | value)
+        result = ((result + imul(result ^ (result >> 7), 61 | result)) & mask) ^ result
+        result &= mask
+        return ((result ^ (result >> 14)) & mask) / 4294967296.0
+
+    return random_value
+
+
+def tarot_draw(tarot: dict[str, Any], seed: int, factor: str = "afternoon") -> tuple[tuple[str, int, bool], ...]:
+    deck: list[tuple[str, int, str]] = []
+    for index, card in enumerate(tarot["majors"]):
+        deck.append(("major", index, card["elem"]))
+    for suit_index, suit in enumerate(tarot["suits"]):
+        for rank_index in range(len(tarot["ranks"])):
+            deck.append(("minor", suit_index * 100 + rank_index, suit["elem"]))
+
+    factor_elements = {"morning": {"火", "风"}, "afternoon": {"水", "土"}, "night": set()}[factor]
+    spread = ((0, 1, 0.6), (1, 1, 0.6), (0, 1, 0.7))
+    random_value = mulberry32(seed)
+    picked: list[tuple[str, int, bool]] = []
+
+    for major_key, _, upright_chance in spread:
+        weights = []
+        for kind, _, element in deck:
+            base = 60 / 28 if major_key == 1 and kind == "major" else 1
+            boost = (1 if factor == "night" and kind == "major" else 0) + (1 if element in factor_elements else 0)
+            weights.append(base * (1.08 if boost else 1))
+        cursor = random_value() * sum(weights)
+        chosen_index = len(deck) - 1
+        for index, weight in enumerate(weights):
+            cursor -= weight
+            if cursor < 0:
+                chosen_index = index
+                break
+        kind, card_index, _ = deck.pop(chosen_index)
+        upright = random_value() < upright_chance
+        picked.append((kind, card_index, upright))
+
+    return tuple(picked)
+
+
+def check_tarot_determinism() -> None:
+    try:
+        tarot = parse_window_json("tarot.js", "TAROT")
+        runs = [tarot_draw(tarot, 3141592653, "afternoon") for _ in range(3)]
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+        report(False, "7. same seed three spread is deterministic", str(error))
+        return
+    report(runs[0] == runs[1] == runs[2], "7. same seed three spread is deterministic", str(runs[0]))
+
+
+def main() -> int:
+    check_local_references()
+    check_forbidden_resources()
+    check_data_files()
+    check_dom_ids()
+    check_business_scores()
+    check_tarot_determinism()
+    print(f"DONE {FAILURES}")
+    return FAILURES
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
