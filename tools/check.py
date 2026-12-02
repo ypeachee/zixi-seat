@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Static and business-rule checks for the zixi-seat site."""
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
+SHARE = ROOT / "share.html"
 ASSETS = ROOT / "assets"
 DATA = ROOT / "data"
 
@@ -41,15 +42,18 @@ def parse_window_json(filename: str, variable: str) -> Any:
     return json.loads(match.group(1))
 
 
-def check_local_references() -> None:
-    html = read_text(INDEX)
-    references = re.findall(
+def html_references(path: Path) -> list[str]:
+    html = read_text(path)
+    return re.findall(
         r"<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*['\"]([^'\"]+)['\"]",
         html,
         flags=re.IGNORECASE,
     )
+
+
+def missing_references(path: Path) -> list[str]:
     missing = []
-    for reference in references:
+    for reference in html_references(path):
         if reference.startswith(("data:", "#")):
             continue
         target = (ROOT / reference).resolve()
@@ -60,12 +64,17 @@ def check_local_references() -> None:
             continue
         if not target.is_file():
             missing.append(reference)
+    return missing
+
+
+def check_local_references() -> None:
+    missing = missing_references(INDEX)
     report(not missing, "1. index.html local references", ", ".join(missing))
 
 
 def check_forbidden_resources() -> None:
     banned = ("http://", "https://", "fetch(", "XMLHttpRequest", "localStorage", "sessionStorage")
-    files = [INDEX]
+    files = [INDEX, SHARE]
     for directory in (ASSETS, DATA):
         if directory.is_dir():
             files.extend(path for path in directory.rglob("*") if path.is_file())
@@ -76,6 +85,15 @@ def check_forbidden_resources() -> None:
         except UnicodeDecodeError:
             violations.append(f"{path.name}: non-UTF-8")
             continue
+        if path == DATA / "qr.js":
+            # SITE_URL is displayed as plain text, and the inline SVG carries the
+            # standard XML namespace. Neither is loaded over the network.
+            text = re.sub(
+                r'''window\.SITE_URL\s*=\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*;''',
+                "",
+                text,
+            )
+            text = text.replace("http://www.w3.org/2000/svg", "")
         for token in banned:
             if token in text:
                 violations.append(f"{path.relative_to(ROOT)}: {token}")
@@ -319,6 +337,83 @@ def check_tarot_determinism() -> None:
     report(runs[0] == runs[1] == runs[2], "7. same seed three spread is deterministic", str(runs[0]))
 
 
+def check_shared_pages() -> None:
+    problems = []
+    for path in (INDEX, SHARE):
+        missing = missing_references(path)
+        if missing:
+            problems.append(f"{path.name}: missing {', '.join(missing)}")
+        references = {Path(reference).as_posix() for reference in html_references(path)}
+        for required in ("data/qr.js", "assets/room.js"):
+            if required not in references:
+                problems.append(f"{path.name}: missing {required}")
+    report(not problems, "8. index/share local references and shared assets", "; ".join(problems))
+
+
+def check_qr() -> None:
+    try:
+        text = read_text(DATA / "qr.js")
+        url_match = re.search(
+            r'''window\.SITE_URL\s*=\s*("(?:\\.|[^"\\])*")\s*;''',
+            text,
+        )
+        qr_match = re.search(
+            r'''window\.SITE_QR\s*=\s*("(?:\\.|[^"\\])*")\s*;''',
+            text,
+        )
+        if not url_match or not qr_match:
+            raise ValueError("SITE_URL or SITE_QR assignment not found")
+        site_url = json.loads(url_match.group(1))
+        site_qr = json.loads(qr_match.group(1))
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        report(False, "9. qr.js inline SVG and site URL", str(error))
+        return
+    ok = (
+        isinstance(site_url, str)
+        and site_url.startswith("https://")
+        and isinstance(site_qr, str)
+        and site_qr.lstrip().startswith("<svg")
+        and "viewBox" in site_qr
+    )
+    report(ok, "9. qr.js inline SVG and site URL", f"url={site_url}")
+
+
+def check_tarot_reveal_logic() -> None:
+    app = read_text(ASSETS / "app.js")
+    ok = (
+        app.count("is-drawing") >= 1
+        and "is-revealed" in app
+        and "classList.remove('is-drawing')" in app
+    )
+    report(ok, "10. tarot reveal removes is-drawing")
+
+
+def check_room_state() -> None:
+    app = read_text(ASSETS / "app.js")
+    ok = (
+        "'hall'" in app
+        and re.search(r"ROOM_TYPES\s*=\s*\[[^\]]*['\"]hall['\"]", app, flags=re.DOTALL)
+        and re.search(r"wins\s*:\s*\[\s*\]", app)
+        and "wins: state.room.wins.slice()" in app
+    )
+    report(bool(ok), "11. hall room type and wins array state")
+
+
+def check_tarot_picks_state() -> None:
+    app = read_text(ASSETS / "app.js")
+    function_ok = re.search(
+        r"function\s+validateTarotPicks\s*\([^)]*\)\s*\{.*?picks\.length\s*===\s*SPREADS\[spread\]\.length",
+        app,
+        flags=re.DOTALL,
+    )
+    ok = (
+        "picks: []" in app
+        and "picks: state.tarot.picks.slice()" in app
+        and function_ok is not None
+    )
+    report(bool(ok), "12. tarot picks state and spread-length validation")
+
+
 def main() -> int:
     check_local_references()
     check_forbidden_resources()
@@ -326,6 +421,11 @@ def main() -> int:
     check_dom_ids()
     check_business_scores()
     check_tarot_determinism()
+    check_shared_pages()
+    check_qr()
+    check_tarot_reveal_logic()
+    check_room_state()
+    check_tarot_picks_state()
     print(f"DONE {FAILURES}")
     return FAILURES
 

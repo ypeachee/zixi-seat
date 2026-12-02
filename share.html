@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ed">
+  <link rel="icon" href="data:,">
+  <title>自习选位 · 分享海报</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/share.css">
+</head>
+<body class="share-page">
+  <div class="share-toolbar no-print">
+    <a class="button ghost" href="index.html">打开本站，自己测一次</a>
+    <button id="printShare" class="button primary" type="button">打印 / 存 PDF</button>
+  </div>
+
+  <main id="sharePoster" class="share-poster" aria-labelledby="shareSiteTitle">
+    <header class="poster-header">
+      <div>
+        <p class="poster-eyebrow">奇门 × 黄历 × 塔罗</p>
+        <h1 id="shareSiteTitle">自习选位</h1>
+      </div>
+      <p id="posterRoom" class="poster-room">未命名自习室</p>
+      <p id="posterWhen" class="poster-when"></p>
+    </header>
+
+    <section class="poster-conclusion" aria-labelledby="posterConclusion">
+      <p class="poster-label">今日结论</p>
+      <h2 id="posterConclusion"></h2>
+      <p id="posterMeta" class="poster-meta"></p>
+      <p id="posterNote" class="poster-note"></p>
+    </section>
+
+    <div class="poster-grid">
+      <section class="poster-map" aria-labelledby="posterMapTitle">
+        <h3 id="posterMapTitle">房间九宫</h3>
+        <div id="shareRoomSvg" class="share-room-svg"></div>
+      </section>
+
+      <section class="poster-actions" aria-labelledby="posterActionsTitle">
+        <h3 id="posterActionsTitle">三条行动建议</h3>
+        <ol id="posterActions"></ol>
+        <div id="posterTarot" class="poster-tarot" hidden>
+          <h3>塔罗</h3>
+          <div id="posterTarotRows"></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="poster-footer">
+      <div>
+        <p class="poster-local-note">本页由浏览器本地生成，不含任何服务器数据</p>
+        <p class="poster-disclaimer">术数只作参考。</p>
+      </div>
+      <div class="poster-qr-block">
+        <div id="siteQr" class="poster-qr" aria-label="本站二维码"></div>
+        <p id="siteUrl" class="poster-url"></p>
+      </div>
+    </footer>
+  </main>
+
+  <noscript><p class="noscript">这个页面需要启用 JavaScript 才能生成分享海报。</p></noscript>
+  <script src="data/seat.js"></script>
+  <script src="data/tarot.js"></script>
+  <script src="data/qr.js"></script>
+  <script src="assets/room.js"></script>
+  <script src="assets/share.js"></script>
+</body>
+</html>

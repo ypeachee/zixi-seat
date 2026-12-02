@@ -643,7 +643,7 @@ input[type="date"] {
   min-height: 270px;
   transform: rotateY(0deg);
   transform-style: preserve-3d;
-  transition: transform 450ms cubic-bezier(0.22, 0.9, 0.34, 1);
+  transition: transform 340ms cubic-bezier(0.22, 0.9, 0.34, 1);
 }
 
 .tarot-card.is-drawing .tarot-card-inner {
@@ -651,7 +651,8 @@ input[type="date"] {
 }
 
 .tarot-card.is-revealed .tarot-card-inner {
-  transform: rotateY(0deg);
+  transform: none;
+  transition: none;
 }
 
 .tarot-face {
@@ -687,6 +688,14 @@ input[type="date"] {
     radial-gradient(circle at 50% -10%, rgba(201, 163, 74, 0.15), transparent 42%),
     #1b1916;
   transform: rotateY(180deg);
+}
+
+.tarot-card.is-revealed .tarot-front {
+  transform: rotateY(0deg);
+}
+
+.tarot-card.is-revealed .tarot-back {
+  visibility: hidden;
 }
 
 .tarot-position {
@@ -1597,4 +1606,324 @@ body[data-step="4"] .conclusion-title {
 body[data-step="4"] .room-svg-wrap {
   max-width: 344px;
   margin: 0 auto;
+}
+
+/* ---- SPEC-2: multi-window, manual deck, share entry ---- */
+.win-field {
+  align-content: start;
+}
+
+.win-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.win-choice,
+.window-clear {
+  min-width: 76px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #141311;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 580;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.win-choice:hover,
+.window-clear:hover {
+  border-color: var(--line-bright);
+  color: var(--text);
+}
+
+.win-choice[aria-pressed="true"] {
+  border-color: rgba(201, 163, 74, 0.62);
+  background: var(--gold-soft);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(201, 163, 74, 0.12);
+}
+
+.window-clear {
+  width: fit-content;
+  margin-top: 9px;
+  color: #b3aca2;
+}
+
+.deck-counter {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-section {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: #12110f;
+}
+
+.deck-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 11px;
+}
+
+.deck-heading h3 {
+  margin: 0;
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-size: 1rem;
+  font-weight: 540;
+}
+
+.deck-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.deck-rail {
+  position: relative;
+  display: flex;
+  height: 116px;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025), transparent 9%, transparent 91%, rgba(255, 255, 255, 0.025)),
+    #0e0d0b;
+  cursor: grab;
+  scrollbar-color: rgba(201, 163, 74, 0.42) transparent;
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+.deck-rail:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.deck-rail.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.deck-card {
+  position: relative;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 100px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform 160ms var(--ease), opacity 160ms var(--ease), filter 160ms var(--ease);
+}
+
+.deck-card-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(201, 163, 74, 0.48);
+  border-radius: inherit;
+  background:
+    linear-gradient(45deg, transparent 45%, rgba(201, 163, 74, 0.15) 46%, rgba(201, 163, 74, 0.15) 48%, transparent 49%),
+    linear-gradient(-45deg, transparent 45%, rgba(201, 163, 74, 0.1) 46%, rgba(201, 163, 74, 0.1) 48%, transparent 49%),
+    radial-gradient(circle, rgba(201, 163, 74, 0.18) 0 3px, transparent 3.5px),
+    #171510;
+  background-size: 18px 18px, 18px 18px, 24px 24px, auto;
+  box-shadow: inset 0 0 0 3px #171510, inset 0 0 0 4px rgba(201, 163, 74, 0.2);
+}
+
+.deck-card-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(201, 163, 74, 0.34);
+  border-radius: 50%;
+  color: rgba(220, 186, 102, 0.82);
+  font-size: 0.88rem;
+}
+
+.deck-card:hover:not(:disabled) .deck-card-face,
+.deck-card:focus-visible .deck-card-face {
+  border-color: var(--gold);
+  filter: brightness(1.12);
+}
+
+.deck-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.deck-card.is-selected {
+  z-index: 2;
+  transform: translateY(-4px);
+}
+
+.deck-card.is-selected .deck-card-face {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 3px #171510, inset 0 0 0 5px rgba(201, 163, 74, 0.5), 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.deck-card.is-dimmed {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.deck-card.is-locked {
+  cursor: default;
+}
+
+.deck-pick-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: var(--gold);
+  color: #17130a;
+  font-size: 0.7rem;
+  font-weight: 760;
+  line-height: 1;
+}
+
+.deck-pick-badge[hidden] {
+  display: none;
+}
+
+.seed-actions {
+  align-self: end;
+}
+
+.tarot-next-actions {
+  margin-bottom: 82px;
+}
+
+.draw-action-bar {
+  position: fixed;
+  z-index: 40;
+  right: 12px;
+  bottom: 14px;
+  left: 12px;
+  display: flex;
+  width: min(calc(100% - 24px), 860px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto;
+  padding: 11px 13px;
+  border: 1px solid rgba(201, 163, 74, 0.35);
+  border-radius: 15px;
+  background: rgba(22, 20, 17, 0.94);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(12px);
+}
+
+.draw-action-bar strong {
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.draw-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body:not([data-step="3"]) .draw-action-bar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .deck-heading {
+    display: block;
+  }
+
+  .deck-heading p {
+    margin-top: 4px;
+    text-align: left;
+  }
+}
+
+@media (max-width: 560px) {
+  .win-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .win-choice {
+    min-width: 0;
+  }
+
+  .deck-section {
+    padding: 12px 10px;
+  }
+
+  .deck-rail {
+    height: 112px;
+  }
+
+  .deck-card {
+    flex-basis: 64px;
+    width: 64px;
+    height: 96px;
+  }
+
+  .tarot-toolbar {
+    align-items: flex-start;
+  }
+
+  .draw-action-bar {
+    display: block;
+    padding: 10px;
+  }
+
+  .draw-action-bar strong {
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .draw-action-buttons {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr 1fr;
+  }
+
+  .draw-action-buttons .button {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .tarot-next-actions {
+    margin-bottom: 126px;
+  }
 }

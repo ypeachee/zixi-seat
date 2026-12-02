@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -67,20 +67,20 @@
             </select>
           </div>
 
-          <div class="field">
-            <label for="winSelect">窗户在哪</label>
-            <select id="winSelect">
-              <option value="none">没有窗 / 不确定</option>
-              <option value="北">北</option>
-              <option value="东北">东北</option>
-              <option value="东">东</option>
-              <option value="东南">东南</option>
-              <option value="南">南</option>
-              <option value="西南">西南</option>
-              <option value="西">西</option>
-              <option value="西北">西北</option>
-            </select>
-          </div>
+          <fieldset class="field field-wide win-field">
+            <legend>窗户在哪 <span class="optional">可多选</span></legend>
+            <div id="winChoices" class="win-grid" role="group" aria-label="选择窗户方位，可多选">
+              <button type="button" class="win-choice" data-win="北" aria-pressed="false">北</button>
+              <button type="button" class="win-choice" data-win="东北" aria-pressed="false">东北</button>
+              <button type="button" class="win-choice" data-win="东" aria-pressed="false">东</button>
+              <button type="button" class="win-choice" data-win="东南" aria-pressed="false">东南</button>
+              <button type="button" class="win-choice" data-win="南" aria-pressed="false">南</button>
+              <button type="button" class="win-choice" data-win="西南" aria-pressed="false">西南</button>
+              <button type="button" class="win-choice" data-win="西" aria-pressed="false">西</button>
+              <button type="button" class="win-choice" data-win="西北" aria-pressed="false">西北</button>
+            </div>
+            <button id="clearWins" class="window-clear" type="button">没有窗 / 不确定</button>
+          </fieldset>
 
           <fieldset class="field field-wide">
             <legend>房间类型</legend>
@@ -88,6 +88,7 @@
               <label><input type="radio" name="roomType" value="small" checked><span>小自习室（&lt;30 座）</span></label>
               <label><input type="radio" name="roomType" value="large"><span>大阅览室</span></label>
               <label><input type="radio" name="roomType" value="long"><span>长条形</span></label>
+              <label><input type="radio" name="roomType" value="hall"><span>大厅型（百人以上）</span></label>
             </div>
           </fieldset>
 
@@ -167,7 +168,7 @@
 
         <div class="field">
           <label for="tarotQuestion">问题 <span class="optional">选填，最多 40 字</span></label>
-          <input id="tarotQuestion" type="text" maxlength="40" placeholder="今天去自习顺不顺">
+          <input id="tarotQuestion" type="text" maxlength="40" placeholder="今天从政治开始吗">
         </div>
 
         <fieldset class="field">
@@ -180,10 +181,21 @@
         </fieldset>
 
         <div class="tarot-toolbar">
-          <button id="drawTarot" class="button primary" type="button">抽牌</button>
-          <p id="tarotFactor" class="soft-hint"></p>
+          <div>
+            <p class="section-kicker">从牌堆里自己挑</p>
+            <p id="tarotFactor" class="soft-hint"></p>
+          </div>
+          <span id="deckRemaining" class="deck-counter">78 张背面牌</span>
         </div>
         <p id="drawError" class="inline-error" role="status" aria-live="polite"></p>
+
+        <section class="deck-section" aria-labelledby="deckTitle">
+          <div class="deck-heading">
+            <h3 id="deckTitle">牌堆</h3>
+            <p>左右拖动或滚轮浏览；键盘用 ←/→ 移动，Enter / Space 选牌。</p>
+          </div>
+          <div id="deckRail" class="deck-rail" role="listbox" aria-label="78 张背面塔罗牌，可横向拖动选择" tabindex="0"></div>
+        </section>
 
         <div id="tarotCards" class="tarot-grid" aria-live="polite"></div>
 
@@ -193,21 +205,30 @@
             <code id="tarotSeedText">-</code>
           </div>
           <div class="seed-reproduce">
-            <label for="tarotSeedInput">用这个 seed 复现</label>
+            <label for="tarotSeedInput">复现：seed 或 seed,pick1,pick2</label>
             <div class="inline-control">
-              <input id="tarotSeedInput" type="text" inputmode="numeric" autocomplete="off" placeholder="输入 seed">
+              <input id="tarotSeedInput" type="text" inputmode="text" autocomplete="off" placeholder="例如 3141592653,4,19,51">
               <button id="reproduceSeed" class="button small" type="button">复现</button>
             </div>
+          </div>
+          <div class="seed-actions">
+            <button id="redrawTarot" class="button ghost small" type="button">重抽</button>
           </div>
           <p class="tarot-disclaimer">简化牌义（按花色×数字组合生成），不是正典逐张释义。</p>
           <p id="seedError" class="inline-error" role="status" aria-live="polite"></p>
         </div>
 
-        <div class="step-actions">
+        <div class="step-actions tarot-next-actions">
           <button id="prev3" class="button ghost" type="button">上一步</button>
-          <div class="action-cluster">
+          <button id="next3" class="button primary" type="button" disabled>查看结果</button>
+        </div>
+
+        <div id="tarotActionBar" class="draw-action-bar" aria-label="抽牌操作">
+          <strong id="pickStatus">已选 0/3</strong>
+          <div class="draw-action-buttons">
+            <button id="flipTarot" class="button primary" type="button" disabled>翻牌</button>
+            <button id="clearPicks" class="button ghost" type="button">清空</button>
             <button id="skipTarot" class="button ghost" type="button">跳过抽牌</button>
-            <button id="next3" class="button primary" type="button" disabled>查看结果</button>
           </div>
         </div>
       </section>
@@ -267,6 +288,7 @@
           </div>
           <div class="share-actions">
             <button id="copyShareButton" class="button primary" type="button">复制分享链接</button>
+            <button id="generateShareButton" class="button ghost" type="button">生成分享页</button>
             <button id="printButton" class="button ghost" type="button">打印 / 存 PDF</button>
             <p id="copyShareStatus" class="soft-hint" role="status" aria-live="polite"></p>
           </div>
@@ -289,6 +311,8 @@
   <script src="data/cities.js"></script>
   <script src="data/seat.js"></script>
   <script src="data/tarot.js"></script>
+  <script src="data/qr.js"></script>
+  <script src="assets/room.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   'use strict';
 
   const SEAT_DATA = window.SEAT_DATA;
@@ -22,7 +22,7 @@
   const BEARING = { 北: 0, 东北: 45, 东: 90, 东南: 135, 南: 180, 西南: 225, 西: 270, 西北: 315 };
   const RELATIVE_LABELS = ['正前方', '右前方', '右手边', '右后方', '正后方', '左后方', '左手边', '左前方'];
   const NEED_ORDER = ['安静', '靠窗', '靠墙', '有插座', '少人走动', '没要求'];
-  const ROOM_TYPES = ['small', 'large', 'long'];
+  const ROOM_TYPES = ['small', 'large', 'long', 'hall'];
   const SPREAD_KEYS = ['single', 'three', 'diamond'];
   const MEN_SCORE = {
     开门: 3,
@@ -82,7 +82,8 @@
     citySelect: document.getElementById('citySelect'),
     longitudeInput: document.getElementById('longitudeInput'),
     doorSelect: document.getElementById('doorSelect'),
-    winSelect: document.getElementById('winSelect'),
+    winChoices: document.getElementById('winChoices'),
+    clearWins: document.getElementById('clearWins'),
     needChips: document.getElementById('needChips'),
     birthYearInput: document.getElementById('birthYearInput'),
     sexSelect: document.getElementById('sexSelect'),
@@ -96,14 +97,19 @@
     prev2: document.getElementById('prev2'),
     next2: document.getElementById('next2'),
     tarotQuestion: document.getElementById('tarotQuestion'),
-    drawTarot: document.getElementById('drawTarot'),
     tarotFactor: document.getElementById('tarotFactor'),
+    deckRemaining: document.getElementById('deckRemaining'),
     drawError: document.getElementById('drawError'),
+    deckRail: document.getElementById('deckRail'),
     tarotCards: document.getElementById('tarotCards'),
+    pickStatus: document.getElementById('pickStatus'),
+    flipTarot: document.getElementById('flipTarot'),
+    clearPicks: document.getElementById('clearPicks'),
     tarotSeedPanel: document.getElementById('tarotSeedPanel'),
     tarotSeedText: document.getElementById('tarotSeedText'),
     tarotSeedInput: document.getElementById('tarotSeedInput'),
     reproduceSeed: document.getElementById('reproduceSeed'),
+    redrawTarot: document.getElementById('redrawTarot'),
     seedError: document.getElementById('seedError'),
     prev3: document.getElementById('prev3'),
     skipTarot: document.getElementById('skipTarot'),
@@ -118,6 +124,7 @@
     tarotSummaryWrap: document.getElementById('tarotSummaryWrap'),
     tarotSummary: document.getElementById('tarotSummary'),
     copyShareButton: document.getElementById('copyShareButton'),
+    generateShareButton: document.getElementById('generateShareButton'),
     printButton: document.getElementById('printButton'),
     copyShareStatus: document.getElementById('copyShareStatus')
   };
@@ -125,17 +132,22 @@
   let currentStep = 1;
   let maxStep = 1;
   let tarotCards = [];
+  let tarotDeck = [];
+  let deckSpreadKey = '';
+  let deckSeed = null;
+  let deckTimeFactor = currentTimeFactor();
   let drawingLock = false;
-  let drawTimeFactor = currentTimeFactor();
+  let deckCursor = 0;
+  let deckDrag = null;
 
   const state = {
-    v: 1,
+    v: 2,
     room: {
       name: '',
       city: '',
       lon: null,
       door: '',
-      win: 'none',
+      wins: [],
       type: 'small',
       needs: []
     },
@@ -146,6 +158,7 @@
     tarot: {
       seed: null,
       spread: 'three',
+      picks: [],
       skip: false
     }
   };
@@ -226,13 +239,28 @@
       .filter((need, index, list) => NEED_ORDER.includes(need) && list.indexOf(need) === index);
   }
 
+  function selectedWinsFromUI() {
+    return Array.from(els.winChoices.querySelectorAll('[data-win][aria-pressed="true"]'))
+      .map((button) => button.dataset.win)
+      .filter((dir, index, list) => DIRS.includes(dir) && list.indexOf(dir) === index)
+      .sort((left, right) => DIR_INDEX[left] - DIR_INDEX[right]);
+  }
+
+  function toggleWin(dir) {
+    if (!DIRS.includes(dir)) return;
+    const button = els.winChoices.querySelector(`[data-win="${dir}"]`);
+    if (!button) return;
+    button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    state.room.wins = selectedWinsFromUI();
+  }
+
   function syncRoomState() {
     state.room.name = els.roomNameInput.value.trim();
     state.room.city = els.citySelect.value;
     const longitude = Number(els.longitudeInput.value);
     state.room.lon = els.longitudeInput.value !== '' && Number.isFinite(longitude) ? longitude : null;
     state.room.door = els.doorSelect.value;
-    state.room.win = els.winSelect.value || 'none';
+    state.room.wins = selectedWinsFromUI();
     state.room.type = selectedRoomType();
     state.room.needs = selectedNeedsFromUI();
     state.birth = els.birthYearInput.value.trim();
@@ -479,17 +507,33 @@
     return '当前本地时段：夜间 18–06，大阿卡纳加权。';
   }
 
-  function renderTarotFactor() {
-    drawTimeFactor = currentTimeFactor();
-    els.tarotFactor.textContent = factorLabel(drawTimeFactor);
+  function renderTarotFactor(forceRefresh) {
+    if (forceRefresh) deckTimeFactor = currentTimeFactor();
+    els.tarotFactor.textContent = factorLabel(deckTimeFactor);
   }
 
   function renderTarotStep() {
-    renderTarotFactor();
-    els.drawTarot.textContent = state.tarot.seed === null ? '抽牌' : '重抽';
-    if (tarotCards.length && !state.tarot.skip) {
+    const spread = selectedSpread();
+    if (state.tarot.seed === null || !Number.isInteger(state.tarot.seed)) {
+      deckTimeFactor = currentTimeFactor();
+      state.tarot.seed = secureSeed();
+    }
+    if (!tarotDeck.length || deckSeed !== state.tarot.seed || deckSpreadKey !== spread) {
+      tarotDeck = shuffleTarotDeck(state.tarot.seed, spread, deckTimeFactor);
+      deckSeed = state.tarot.seed;
+      deckSpreadKey = spread;
+      state.tarot.spread = spread;
+      tarotCards = [];
+      state.tarot.picks = [];
+    }
+    renderTarotFactor(false);
+    renderDeckRail();
+    updateDeckActionState();
+    if (tarotCards.length && validateTarotPicks(state.tarot.picks, spread)) {
+      showTarotSeed();
       els.next3.disabled = false;
     } else {
+      els.tarotSeedPanel.hidden = true;
       els.next3.disabled = true;
     }
   }
@@ -565,25 +609,96 @@
     return minorMeaning(card, upright);
   }
 
-  function drawTarot(seed, spreadKey, factor) {
+  function shuffleTarotDeck(seed, spreadKey, factor) {
     const random = mulberry32(seed >>> 0);
     const pool = buildDeck();
-    const positions = SPREADS[spreadKey];
-    return positions.map((position) => {
-      const index = pickWeighted(pool, position.majorKey, factor, random);
-      const card = pool.splice(index, 1)[0];
+    const positions = SPREADS[spreadKey] || SPREADS.three;
+    const deck = [];
+    for (let index = 0; index < 78; index += 1) {
+      const position = positions[index] || { majorKey: 0, uprightBias: 0 };
+      const pickedIndex = pickWeighted(pool, position.majorKey, factor, random);
+      const card = pool.splice(pickedIndex, 1)[0];
       const uprightChance = position.uprightBias ? 0.7 : 0.6;
       const upright = random() < uprightChance;
-      return {
+      deck.push({
         ...card,
-        position: position.position,
         upright,
         primary: cardPrimary(card, upright)
-      };
+      });
+    }
+    return deck;
+  }
+
+  function deckCardMarkup(index) {
+    return `
+      <button class="deck-card" type="button" role="option" data-deck-index="${index}" aria-selected="false" aria-label="第 ${index + 1} 张，未选">
+        <span class="deck-card-face" aria-hidden="true"><span class="deck-card-mark">✦</span></span>
+        <span class="deck-pick-badge" aria-hidden="true" hidden></span>
+      </button>
+    `;
+  }
+
+  function renderDeckRail() {
+    if (!els.deckRail) return;
+    els.deckRail.innerHTML = tarotDeck.map((_, index) => deckCardMarkup(index)).join('');
+    if (deckCursor >= tarotDeck.length) deckCursor = 0;
+    updateDeckCards();
+  }
+
+  function updateDeckCards() {
+    if (!els.deckRail) return;
+    const locked = drawingLock || tarotCards.length > 0;
+    els.deckRail.querySelectorAll('[data-deck-index]').forEach((card) => {
+      const index = Number(card.dataset.deckIndex);
+      const order = state.tarot.picks.indexOf(index);
+      const selected = order >= 0;
+      const dimmed = tarotCards.length > 0 && !selected;
+      card.classList.toggle('is-selected', selected);
+      card.classList.toggle('is-dimmed', dimmed);
+      card.classList.toggle('is-locked', tarotCards.length > 0);
+      card.setAttribute('aria-selected', selected ? 'true' : 'false');
+      card.setAttribute('aria-label', `第 ${index + 1} 张，${selected ? `已选，第 ${order + 1} 张` : '未选'}`);
+      card.tabIndex = index === deckCursor ? 0 : -1;
+      card.disabled = locked;
+      const badge = card.querySelector('.deck-pick-badge');
+      if (badge) {
+        badge.hidden = !selected;
+        badge.textContent = selected ? String(order + 1) : '';
+      }
     });
   }
 
-  function cardMarkup(card, animate) {
+  function updateDeckActionState() {
+    const spread = selectedSpread();
+    const limit = (SPREADS[spread] || SPREADS.three).length;
+    const count = state.tarot.picks.length;
+    els.pickStatus.textContent = tarotCards.length ? `已翻开 ${tarotCards.length}/${limit}` : `已选 ${count}/${limit}`;
+    els.flipTarot.disabled = drawingLock || tarotCards.length > 0 || count !== limit;
+    els.clearPicks.disabled = drawingLock || (!count && !tarotCards.length);
+    els.deckRemaining.textContent = `${tarotDeck.length} 张背面牌`;
+  }
+
+  function selectDeckCard(index) {
+    if (drawingLock || tarotCards.length || !Number.isInteger(index) || index < 0 || index >= tarotDeck.length) return;
+    const spread = selectedSpread();
+    const limit = (SPREADS[spread] || SPREADS.three).length;
+    const existing = state.tarot.picks.indexOf(index);
+    if (existing >= 0) {
+      state.tarot.picks.splice(existing, 1);
+      els.drawError.textContent = '';
+    } else if (state.tarot.picks.length >= limit) {
+      els.drawError.textContent = `已选满 ${limit} 张，点已选的可以换掉。`;
+      return;
+    } else {
+      state.tarot.picks.push(index);
+      els.drawError.textContent = '';
+    }
+    deckCursor = index;
+    updateDeckCards();
+    updateDeckActionState();
+  }
+
+  function cardMarkup(card) {
     const orientation = card.upright ? '正位' : '逆位';
     const meaning = card.kind === 'major'
       ? (card.upright ? card.up : card.rev)
@@ -592,7 +707,7 @@
       ? '把这张牌当成一个检查点：先做一个小动作，再看实际反馈。'
       : '先处理卡住的那一步，减少一个干扰，再继续推进。';
     return `
-      <article class="tarot-card ${animate ? 'is-drawing' : 'is-revealed'}">
+      <article class="tarot-card">
         <div class="tarot-card-inner">
           <div class="tarot-face tarot-back"><span>留白</span></div>
           <div class="tarot-face tarot-front">
@@ -610,35 +725,63 @@
     `;
   }
 
-  function revealTarotCards(animate) {
+  function wait(milliseconds) {
+    return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+  }
+
+  function flipOneCard(card) {
+    return new Promise((resolve) => {
+      const inner = card.querySelector('.tarot-card-inner');
+      let finished = false;
+      let fallbackTimer = 0;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(fallbackTimer);
+        card.classList.remove('is-drawing');
+        card.classList.add('is-revealed');
+        inner.removeEventListener('transitionend', onTransitionEnd);
+        resolve();
+      };
+      const onTransitionEnd = (event) => {
+        if (event.target === inner && event.propertyName === 'transform') finish();
+      };
+      inner.addEventListener('transitionend', onTransitionEnd);
+      fallbackTimer = window.setTimeout(finish, 420);
+      card.classList.add('is-drawing');
+    });
+  }
+
+  async function revealTarotCards(animate) {
     els.tarotCards.dataset.count = String(tarotCards.length);
-    els.tarotCards.innerHTML = tarotCards.map((card) => cardMarkup(card, animate)).join('');
+    els.tarotCards.innerHTML = tarotCards.map((card) => cardMarkup(card)).join('');
     const cards = Array.from(els.tarotCards.querySelectorAll('.tarot-card'));
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (animate && !reduced) {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          cards.forEach((card) => card.classList.add('is-revealed'));
-        });
-      });
-    } else {
+    if (!animate || reduced) {
       cards.forEach((card) => {
         card.classList.remove('is-drawing');
         card.classList.add('is-revealed');
       });
+      return;
     }
+    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+    const flips = cards.map(async (card, index) => {
+      if (index) await wait(index * 120);
+      await flipOneCard(card);
+    });
+    await Promise.all(flips);
   }
 
   function showTarotSeed() {
     els.tarotSeedPanel.hidden = false;
     els.tarotSeedText.textContent = String(state.tarot.seed);
-    els.tarotSeedInput.value = String(state.tarot.seed);
+    els.tarotSeedInput.value = `${state.tarot.seed},${state.tarot.picks.join(',')}`;
     els.seedError.textContent = '';
   }
 
-  function clearTarotResult() {
+  function clearRevealedTarot() {
     tarotCards = [];
-    state.tarot.seed = null;
+    state.tarot.picks = [];
     state.tarot.skip = false;
     els.tarotCards.innerHTML = '';
     els.tarotCards.removeAttribute('data-count');
@@ -646,163 +789,139 @@
     els.next3.disabled = true;
     els.drawError.textContent = '';
     els.seedError.textContent = '';
-    els.drawTarot.textContent = '抽牌';
+    updateDeckCards();
+    updateDeckActionState();
   }
 
-  function performDraw(seed, animate) {
-    const spread = selectedSpread();
-    state.tarot.spread = spread;
+  function resetTarotDeck(seed, spread, factor) {
     state.tarot.seed = seed >>> 0;
+    state.tarot.spread = spread;
     state.tarot.skip = false;
-    renderTarotFactor();
-    tarotCards = drawTarot(state.tarot.seed, spread, drawTimeFactor);
-    revealTarotCards(animate);
-    showTarotSeed();
-    els.drawTarot.textContent = '重抽';
-    els.drawError.textContent = '';
-
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wait = animate && !reduced ? 460 : 0;
-    els.drawTarot.disabled = true;
-    els.next3.disabled = true;
-    window.setTimeout(() => {
-      els.drawTarot.disabled = false;
-      els.next3.disabled = false;
-      drawingLock = false;
-    }, wait);
+    deckSeed = state.tarot.seed;
+    deckSpreadKey = spread;
+    deckTimeFactor = factor;
+    tarotDeck = shuffleTarotDeck(deckSeed, spread, factor);
+    deckCursor = 0;
+    clearRevealedTarot();
+    renderTarotFactor(false);
+    renderDeckRail();
+    updateDeckActionState();
   }
 
-  function parseSeedInput() {
+  function cardsFromPicks(seed, spread, factor, picks) {
+    const deck = shuffleTarotDeck(seed, spread, factor);
+    const positions = SPREADS[spread];
+    return picks.map((deckIndex, index) => {
+      const card = deck[deckIndex];
+      return {
+        ...card,
+        position: positions[index].position,
+        primary: cardPrimary(card, card.upright)
+      };
+    });
+  }
+
+  function validateTarotPicks(picks, spread) {
+    if (!Array.isArray(picks) || !SPREADS[spread]) return false;
+    return picks.length === SPREADS[spread].length &&
+      picks.every((value) => Number.isInteger(value) && value >= 0 && value < 78) &&
+      new Set(picks).size === picks.length;
+  }
+
+  async function flipSelectedCards() {
+    if (drawingLock || tarotCards.length) return;
+    const spread = selectedSpread();
+    if (!validateTarotPicks(state.tarot.picks, spread)) {
+      els.drawError.textContent = `请先选满 ${SPREADS[spread].length} 张。`;
+      return;
+    }
+    drawingLock = true;
+    state.tarot.spread = spread;
+    state.tarot.skip = false;
+    updateDeckCards();
+    updateDeckActionState();
+    const positions = SPREADS[spread];
+    tarotCards = state.tarot.picks.map((deckIndex, index) => {
+      const card = tarotDeck[deckIndex];
+      return {
+        ...card,
+        position: positions[index].position,
+        primary: cardPrimary(card, card.upright)
+      };
+    });
+    await revealTarotCards(true);
+    showTarotSeed();
+    els.next3.disabled = false;
+    drawingLock = false;
+    updateDeckCards();
+    updateDeckActionState();
+  }
+
+  function parseReproduceInput() {
     const raw = els.tarotSeedInput.value.trim();
-    const value = Number(raw);
-    if (!raw || !Number.isInteger(value) || value < 0 || value > 4294967295) {
-      els.seedError.textContent = '请输入 0 到 4294967295 之间的整数 seed。';
+    if (!raw) {
+      els.seedError.textContent = '请输入 seed，或用逗号追加牌堆索引。';
       return null;
     }
-    els.seedError.textContent = '';
-    return value;
-  }
-
-  function buildRoomSvg(bestDir, faceDir, doorDir, winDir) {
-    const gridX = 26;
-    const gridY = 26;
-    const gridSize = 248;
-    const cell = gridSize / 3;
-    const positions = {
-      西北: [0, 0], 北: [1, 0], 东北: [2, 0],
-      西: [0, 1], 东: [2, 1],
-      西南: [0, 2], 南: [1, 2], 东南: [2, 2]
-    };
-    const cells = [];
-
-    DIRS.forEach((dir) => {
-      const [column, row] = positions[dir];
-      const x = gridX + column * cell;
-      const y = gridY + row * cell;
-      const isBest = dir === bestDir;
-      const isFace = dir === faceDir;
-      const label = `${dir}${isBest ? ' · 坐' : ''}`;
-      cells.push(`
-        <rect class="room-cell ${isBest ? 'recommended' : ''}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cell.toFixed(2)}" height="${cell.toFixed(2)}"></rect>
-        <text class="room-label ${isBest ? 'gold' : ''}" x="${(x + cell / 2).toFixed(2)}" y="${(y + 32).toFixed(2)}">${label}</text>
-        ${isFace ? `<text class="room-label gold" x="${(x + cell / 2).toFixed(2)}" y="${(y + 47).toFixed(2)}">朝此</text>` : ''}
-        ${isBest ? `<circle class="seat-halo" cx="${(x + cell / 2).toFixed(2)}" cy="${(y + 60).toFixed(2)}" r="8"></circle><circle class="seat-dot" cx="${(x + cell / 2).toFixed(2)}" cy="${(y + 60).toFixed(2)}" r="4.5"></circle>` : ''}
-      `);
-    });
-
-    const centerX = gridX + cell;
-    const centerY = gridY + cell;
-    cells.push(`
-      <rect class="room-cell center" x="${centerX.toFixed(2)}" y="${centerY.toFixed(2)}" width="${cell.toFixed(2)}" height="${cell.toFixed(2)}"></rect>
-      <text class="room-label small" x="${(centerX + cell / 2).toFixed(2)}" y="${(centerY + 35).toFixed(2)}">中宫</text>
-      <text class="room-label small" x="${(centerX + cell / 2).toFixed(2)}" y="${(centerY + 50).toFixed(2)}">戊（寄坤）</text>
-    `);
-
-    let faceArrow = '';
-    const FACE_VEC = {
-      北: [0, -1], 东北: [0.707, -0.707], 东: [1, 0], 东南: [0.707, 0.707],
-      南: [0, 1], 西南: [-0.707, 0.707], 西: [-1, 0], 西北: [-0.707, -0.707]
-    };
-    if (faceDir && FACE_VEC[faceDir] && positions[bestDir]) {
-      const [bx, by] = positions[bestDir];
-      const [ux, uy] = FACE_VEC[faceDir];
-      const cx = gridX + bx * cell + cell / 2;
-      const cy = gridY + by * cell + 60;
-      const sx = cx + ux * 9;
-      const sy = cy + uy * 9;
-      const ex = cx + ux * 46;
-      const ey = cy + uy * 46;
-      faceArrow = `<line class="face-arrow" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" marker-end="url(#faceArrowHead)"></line>`;
+    const parts = raw.split(/[\s,，]+/).filter(Boolean);
+    const seed = Number(parts[0]);
+    if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
+      els.seedError.textContent = 'seed 必须是 0 到 4294967295 之间的整数。';
+      return null;
     }
-
-    const doorMark = wallMark(OPPOSITE[doorDir] || '', 'door');
-    const windowMark = DIRS.includes(winDir) ? wallMark(winDir, 'window') : '';
-
-    return `
-      <svg viewBox="0 0 300 300" role="img" aria-labelledby="roomMapTitle roomMapDesc">
-        <defs>
-          <marker id="faceArrowHead" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,0 L8,4 L0,8 z" fill="currentColor"></path>
-          </marker>
-        </defs>
-        <title id="roomMapTitle">房间九宫方位示意图</title>
-        <desc id="roomMapDesc">北在上。推荐区为${escapeHTML(bestDir)}，面朝${escapeHTML(faceDir)}。</desc>
-        ${cells.join('')}
-        ${faceArrow}
-        ${doorMark}
-        ${windowMark}
-        <text class="map-note" x="28" y="294">北在上 · 门＝入口，进门时在你背后</text>
-      </svg>
-    `;
-  }
-
-  function wallMark(dir, kind) {
-    if (!dir) return '';
-    const isDoor = kind === 'door';
-    const lineClass = isDoor ? 'door-line' : 'window-line';
-    const labelClass = isDoor ? 'mark-label' : 'mark-label window-label';
-    const label = isDoor ? '门' : '窗';
-    const gap = isDoor ? 7 : 2.2;
-    let lines = '';
-    let labelX = 150;
-    let labelY = 15;
-
-    if (dir === '北' || dir === '南') {
-      const y = dir === '北' ? 22 : 278;
-      const x1 = isDoor ? 135 : 105;
-      const x2 = isDoor ? 165 : 126;
-      lines = `<line class="${lineClass}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"></line><line class="${lineClass}" x1="${x1}" y1="${y + gap}" x2="${x2}" y2="${y + gap}"></line>`;
-      labelX = isDoor ? 150 : 115;
-      labelY = dir === '北' ? 13 : 290;
-    } else if (dir === '东' || dir === '西') {
-      const x = dir === '西' ? 22 : 278;
-      const y1 = isDoor ? 135 : 105;
-      const y2 = isDoor ? 165 : 126;
-      lines = `<line class="${lineClass}" x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"></line><line class="${lineClass}" x1="${x + gap}" y1="${y1}" x2="${x + gap}" y2="${y2}"></line>`;
-      labelX = dir === '西' ? 13 : 287;
-      labelY = isDoor ? 150 : 115;
+    const spread = selectedSpread();
+    const limit = SPREADS[spread].length;
+    let picks;
+    if (parts.length === 1) {
+      picks = Array.from({ length: limit }, (_, index) => index);
     } else {
-      const left = dir.includes('西');
-      const top = dir.includes('北');
-      const cornerX = left ? 22 : 278;
-      const cornerY = top ? 22 : 278;
-      const horizontalStart = left ? 30 : 270;
-      const horizontalEnd = left ? 42 : 258;
-      const verticalStart = top ? 30 : 270;
-      const verticalEnd = top ? 42 : 258;
-      const dx = left ? 1 : -1;
-      const dy = top ? 1 : -1;
-      lines = `
-        <line class="${lineClass}" x1="${horizontalStart}" y1="${cornerY}" x2="${horizontalEnd}" y2="${cornerY}"></line>
-        <line class="${lineClass}" x1="${horizontalStart}" y1="${cornerY + gap * dy}" x2="${horizontalEnd}" y2="${cornerY + gap * dy}"></line>
-        <line class="${lineClass}" x1="${cornerX}" y1="${verticalStart}" x2="${cornerX}" y2="${verticalEnd}"></line>
-        <line class="${lineClass}" x1="${cornerX + gap * dx}" y1="${verticalStart}" x2="${cornerX + gap * dx}" y2="${verticalEnd}"></line>
-      `;
-      labelX = left ? 39 : 261;
-      labelY = top ? 13 : 290;
+      picks = parts.slice(1).map((part) => Number(part));
+      if (!validateTarotPicks(picks, spread)) {
+        els.seedError.textContent = `picks 必须是 ${limit} 个不重复的 0–77 牌堆索引。`;
+        return null;
+      }
     }
+    els.seedError.textContent = '';
+    return { seed, picks, spread };
+  }
 
-    return `${lines}<text class="${labelClass}" x="${labelX}" y="${labelY}">${label}</text>`;
+  async function reproduceFromInput() {
+    if (drawingLock) return;
+    const parsed = parseReproduceInput();
+    if (!parsed) return;
+    drawingLock = true;
+    deckTimeFactor = currentTimeFactor();
+    state.tarot.seed = parsed.seed;
+    state.tarot.spread = parsed.spread;
+    state.tarot.picks = parsed.picks.slice();
+    state.tarot.skip = false;
+    deckSeed = parsed.seed;
+    deckSpreadKey = parsed.spread;
+    tarotDeck = shuffleTarotDeck(parsed.seed, parsed.spread, deckTimeFactor);
+    tarotCards = parsed.picks.map((deckIndex, index) => {
+      const card = tarotDeck[deckIndex];
+      return {
+        ...card,
+        position: SPREADS[parsed.spread][index].position,
+        primary: cardPrimary(card, card.upright)
+      };
+    });
+    renderTarotFactor(false);
+    renderDeckRail();
+    await revealTarotCards(false);
+    showTarotSeed();
+    els.next3.disabled = false;
+    drawingLock = false;
+    updateDeckCards();
+    updateDeckActionState();
+  }
+
+  function redrawTarot() {
+    if (drawingLock) return;
+    const spread = selectedSpread();
+    const seed = secureSeed();
+    deckTimeFactor = currentTimeFactor();
+    resetTarotDeck(seed, spread, deckTimeFactor);
   }
 
   function relativeDirection(targetDir, faceDir) {
@@ -810,31 +929,24 @@
     return RELATIVE_LABELS[Math.round(delta / 45) % 8];
   }
 
-  function windowAdvice(bestDir, winDir, needs) {
-    const wantsWindow = needs.includes('靠窗');
-    if (!DIRS.includes(winDir)) {
-      return wantsWindow ? '窗向未记录；靠窗时以现场采光和安静度为准。' : '窗向未记录，优先选安静侧。';
-    }
-    if (wantsWindow && winDir === bestDir) {
-      return '靠窗位正在吉方，优先抢。';
-    }
-    if (wantsWindow && winDir !== bestDir) {
-      return '窗边分数一般，靠窗就别硬追，选安静侧。';
-    }
-    if (winDir === bestDir) {
-      return `窗在推荐区${winDir}侧，怕晒可坐同区内侧。`;
-    }
-    return `窗在${winDir}侧，推荐区不靠窗；想避光可坐${bestDir}侧内侧。`;
+  function windowAdvice(bestDir, wins, needs, ranked) {
+    const validWins = Array.isArray(wins) ? wins.filter((dir) => DIRS.includes(dir)) : [];
+    if (!validWins.length) return '窗向未记录，优先选安静侧。';
+    if (validWins.includes(bestDir)) return '靠窗位正在吉方，优先抢。';
+    const bestWindow = ranked
+      .filter((item) => validWins.includes(item.dir))
+      .sort((left, right) => right.score - left.score)[0];
+    return `窗边分数一般（窗在 ${validWins.join('、')}），想靠窗就坐 ${bestWindow ? bestWindow.dir : validWins[0]} 侧，但那是次优。`;
   }
 
-  function preferenceAdvice(bestDir, winDir, needs) {
+  function preferenceAdvice(bestDir, wins, needs, ranked) {
     const advice = [];
     const add = (text) => {
       if (text && !advice.includes(text)) advice.push(text);
     };
 
     if (needs.includes('安静')) add('避开门口那排和过道交叉点。');
-    if (needs.includes('靠窗')) add(windowAdvice(bestDir, winDir, needs));
+    if (needs.includes('靠窗')) add(windowAdvice(bestDir, wins, needs, ranked));
     if (needs.includes('靠墙')) add(`贴着${bestDir}那面墙坐，背后别留过道。`);
     if (needs.includes('有插座')) add(`先看${bestDir}墙边的插座排。`);
     if (needs.includes('少人走动')) add('避开门口那排和过道交叉点。');
@@ -843,6 +955,7 @@
   }
 
   function roomTypeAdvice(type, bestDir) {
+    if (type === 'hall') return '大厅型先找分区牌或座位编号，别守在入口第一排，靠里但能看见门的位置最稳。';
     if (type === 'large') return '大阅览室先按分区牌找方位，再落座。';
     if (type === 'long') return `长条形房间沿${bestDir}墙深入，不要坐在主通道上。`;
     return '小自习室座位少，确认方位后尽快坐下。';
@@ -888,11 +1001,11 @@
     els.conclusionTitle.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
     els.conclusionMeta.textContent = `${state.shichen}时 ${range} · ${day.gz}日 ${sc.gz}时 · ${sc.dun}${sc.ju}局`;
 
-    const noteParts = [windowAdvice(best.dir, state.room.win, state.room.needs)];
+    const noteParts = [windowAdvice(best.dir, state.room.wins, state.room.needs, ranked)];
     if (weakChart) noteParts.unshift('第二高分不高于 0，这盘整体不旺；面朝同区，先求稳定。');
     els.conclusionNote.textContent = noteParts.join(' ');
 
-    els.roomSvgWrap.innerHTML = buildRoomSvg(best.dir, faceDir, state.room.door, state.room.win);
+    els.roomSvgWrap.innerHTML = window.buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
 
     const slotRows = Object.entries(day.shichen)
       .map(([shichen]) => slotSummary(shichen))
@@ -900,7 +1013,7 @@
       .sort((left, right) => right.best.score - left.best.score);
     const backup = slotRows.find((row) => row.shichen !== state.shichen) || slotRows[1] || slotRows[0];
     const relative = relativeDirection(best.dir, state.room.door);
-    const wants = preferenceAdvice(best.dir, state.room.win, state.room.needs);
+    const wants = preferenceAdvice(best.dir, state.room.wins, state.room.needs, ranked);
     const startAt = range.split('–')[0];
     const arrivalAdvice = `目标 ${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到，${startAt} 前坐定，别踩点。${wants.join('')}`;
     const actions = [
@@ -940,13 +1053,13 @@
 
   function snapshotState() {
     return {
-      v: 1,
+      v: 2,
       room: {
         name: state.room.name,
         city: state.room.city,
         lon: state.room.lon,
         door: state.room.door,
-        win: state.room.win,
+        wins: state.room.wins.slice(),
         type: state.room.type,
         needs: state.room.needs.slice()
       },
@@ -957,6 +1070,7 @@
       tarot: {
         seed: state.tarot.seed,
         spread: state.tarot.spread,
+        picks: state.tarot.picks.slice(),
         skip: state.tarot.skip
       }
     };
@@ -1000,16 +1114,25 @@
     if (!copied) throw new Error('copy failed');
   }
 
+  function encodedShareHash() {
+    return `s=${base64UrlEncode(JSON.stringify(snapshotState()))}`;
+  }
+
   async function copyShareLink() {
-    const encoded = base64UrlEncode(JSON.stringify(snapshotState()));
-    location.hash = `s=${encoded}`;
-    const url = `${location.href.split('#')[0]}#s=${encoded}`;
+    const hash = encodedShareHash();
+    location.hash = hash;
+    const url = `${location.href.split('#')[0]}#${hash}`;
     try {
       await copyText(url);
       els.copyShareStatus.textContent = '分享链接已复制。';
     } catch (error) {
       els.copyShareStatus.textContent = '复制失败，请从地址栏复制当前链接。';
     }
+  }
+
+  function openSharePage() {
+    const url = `share.html#${encodedShareHash()}`;
+    window.open(url, '_blank', 'noopener');
   }
 
   function populateFieldOptions() {
@@ -1026,7 +1149,9 @@
     els.citySelect.value = state.room.city;
     els.longitudeInput.value = state.room.lon === null ? '' : String(state.room.lon);
     els.doorSelect.value = state.room.door;
-    els.winSelect.value = state.room.win;
+    els.winChoices.querySelectorAll('[data-win]').forEach((button) => {
+      button.setAttribute('aria-pressed', state.room.wins.includes(button.dataset.win) ? 'true' : 'false');
+    });
     const roomRadio = document.querySelector(`input[name="roomType"][value="${state.room.type}"]`);
     if (roomRadio) roomRadio.checked = true;
     els.needChips.querySelectorAll('[data-need]').forEach((chip) => {
@@ -1047,19 +1172,20 @@
     try {
       const decoded = base64UrlDecode(location.hash.slice(3));
       const parsed = JSON.parse(decoded);
-      if (!parsed || parsed.v !== 1 || !parsed.room || !SPREAD_KEYS.includes(parsed.tarot && parsed.tarot.spread)) {
-        throw new Error('invalid state');
-      }
-      const day = SEAT_DATA.days[parsed.date];
-      if (!day || !day.shichen[parsed.shichen]) throw new Error('invalid date');
+      if (!parsed || !parsed.room) throw new Error('invalid state');
 
+      const rawWins = Array.isArray(parsed.room.wins)
+        ? parsed.room.wins
+        : (DIRS.includes(parsed.room.win) ? [parsed.room.win] : []);
+      const wins = DIRS.filter((dir) => rawWins.includes(dir))
+        .sort((left, right) => DIR_INDEX[left] - DIR_INDEX[right]);
       const requestedLon = Number(parsed.room.lon);
       const room = {
         name: String(parsed.room.name || '').slice(0, 20),
         city: String(parsed.room.city || ''),
         lon: Number.isFinite(requestedLon) && requestedLon >= -180 && requestedLon <= 180 ? requestedLon : null,
         door: DIRS.includes(parsed.room.door) ? parsed.room.door : '',
-        win: DIRS.includes(parsed.room.win) ? parsed.room.win : 'none',
+        wins,
         type: ROOM_TYPES.includes(parsed.room.type) ? parsed.room.type : 'small',
         needs: Array.isArray(parsed.room.needs)
           ? parsed.room.needs.filter((need, index, list) => NEED_ORDER.includes(need) && list.indexOf(need) === index)
@@ -1067,25 +1193,59 @@
       };
       if (!room.city || room.lon === null || !room.door) throw new Error('incomplete room');
 
+      const requestedDate = SEAT_DATA.days[parsed.date] ? parsed.date : nearestDataDate();
+      const day = SEAT_DATA.days[requestedDate];
+      const requestedShichen = day && day.shichen[parsed.shichen] ? parsed.shichen : Object.keys(day.shichen)[0];
+      if (!day || !requestedShichen) throw new Error('invalid date');
+
+      state.v = 2;
       state.room = room;
-      state.date = parsed.date;
-      state.shichen = parsed.shichen;
+      state.date = requestedDate;
+      state.shichen = requestedShichen;
       state.birth = ['male', 'female'].includes(parsed.sex) ? String(parsed.birth || '').slice(0, 4) : '';
       state.sex = ['male', 'female'].includes(parsed.sex) ? parsed.sex : '';
-      state.tarot.spread = parsed.tarot.spread;
-      state.tarot.skip = Boolean(parsed.tarot.skip);
-      const seed = Number(parsed.tarot.seed);
-      state.tarot.seed = Number.isInteger(seed) && seed >= 0 && seed <= 4294967295 ? seed : null;
-      if (!state.tarot.skip && state.tarot.seed === null) state.tarot.skip = true;
 
+      const tarot = parsed.tarot && typeof parsed.tarot === 'object' ? parsed.tarot : {};
+      state.tarot.spread = SPREAD_KEYS.includes(tarot.spread) ? tarot.spread : 'three';
+      state.tarot.skip = Boolean(tarot.skip);
+      const seed = Number(tarot.seed);
+      state.tarot.seed = Number.isInteger(seed) && seed >= 0 && seed <= 4294967295 ? seed : null;
+      state.tarot.picks = [];
       applyStateToUI();
+
       tarotCards = [];
-      if (!state.tarot.skip) {
-        drawTimeFactor = currentTimeFactor();
-        tarotCards = drawTarot(state.tarot.seed, state.tarot.spread, drawTimeFactor);
+      tarotDeck = [];
+      deckSpreadKey = '';
+      deckSeed = null;
+      if (!state.tarot.skip && state.tarot.seed !== null) {
+        deckTimeFactor = currentTimeFactor();
+        deckSeed = state.tarot.seed;
+        deckSpreadKey = state.tarot.spread;
+        tarotDeck = shuffleTarotDeck(deckSeed, deckSpreadKey, deckTimeFactor);
+        const limit = SPREADS[deckSpreadKey].length;
+        const picks = validateTarotPicks(tarot.picks, deckSpreadKey)
+          ? tarot.picks.slice()
+          : Array.from({ length: limit }, (_, index) => index);
+        state.tarot.picks = picks;
+        tarotCards = picks.map((deckIndex, index) => {
+          const card = tarotDeck[deckIndex];
+          return {
+            ...card,
+            position: SPREADS[deckSpreadKey][index].position,
+            primary: cardPrimary(card, card.upright)
+          };
+        });
+        renderTarotFactor(false);
+        renderDeckRail();
         revealTarotCards(false);
         showTarotSeed();
         els.next3.disabled = false;
+      } else {
+        state.tarot.skip = true;
+        state.tarot.seed = null;
+        state.tarot.picks = [];
+        els.tarotSeedPanel.hidden = true;
+        els.next3.disabled = true;
       }
       maxStep = 4;
       setStep(4);
@@ -1108,7 +1268,7 @@
       validateStep1(true);
     });
 
-    [els.roomNameInput, els.longitudeInput, els.doorSelect, els.winSelect, els.birthYearInput, els.sexSelect].forEach((control) => {
+    [els.roomNameInput, els.longitudeInput, els.doorSelect, els.birthYearInput, els.sexSelect].forEach((control) => {
       control.addEventListener('input', () => {
         renderSolarTime();
         validateStep1(true);
@@ -1117,6 +1277,19 @@
         renderSolarTime();
         validateStep1(true);
       });
+    });
+
+    els.winChoices.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-win]');
+      if (!button) return;
+      toggleWin(button.dataset.win);
+      validateStep1(true);
+    });
+
+    els.clearWins.addEventListener('click', () => {
+      els.winChoices.querySelectorAll('[data-win]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
+      state.room.wins = [];
+      validateStep1(true);
     });
 
     document.querySelectorAll('input[name="roomType"]').forEach((radio) => {
@@ -1158,29 +1331,99 @@
 
     document.querySelectorAll('input[name="spread"]').forEach((radio) => {
       radio.addEventListener('change', () => {
-        state.tarot.spread = selectedSpread();
-        clearTarotResult();
-        renderTarotStep();
+        const spread = selectedSpread();
+        const seed = state.tarot.seed === null ? secureSeed() : state.tarot.seed;
+        state.tarot.spread = spread;
+        deckTimeFactor = currentTimeFactor();
+        resetTarotDeck(seed, spread, deckTimeFactor);
       });
     });
 
-    els.drawTarot.addEventListener('click', () => {
-      if (drawingLock) return;
-      drawingLock = true;
-      const seed = secureSeed();
-      performDraw(seed, true);
+    els.deckRail.addEventListener('click', (event) => {
+      if (deckDrag && deckDrag.suppressClick) {
+        deckDrag.suppressClick = false;
+        return;
+      }
+      const card = event.target.closest('[data-deck-index]');
+      if (!card || card.disabled) return;
+      selectDeckCard(Number(card.dataset.deckIndex));
     });
 
-    els.reproduceSeed.addEventListener('click', () => {
-      const seed = parseSeedInput();
-      if (seed === null) return;
-      drawingLock = true;
-      performDraw(seed, true);
+    els.deckRail.addEventListener('keydown', (event) => {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' '];
+      if (!keys.includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'Enter' || event.key === ' ') {
+        const card = event.target.closest('[data-deck-index]');
+        if (card) selectDeckCard(Number(card.dataset.deckIndex));
+        return;
+      }
+      if (!tarotDeck.length) return;
+      if (event.key === 'ArrowLeft') deckCursor = (deckCursor - 1 + tarotDeck.length) % tarotDeck.length;
+      if (event.key === 'ArrowRight') deckCursor = (deckCursor + 1) % tarotDeck.length;
+      if (event.key === 'Home') deckCursor = 0;
+      if (event.key === 'End') deckCursor = tarotDeck.length - 1;
+      updateDeckCards();
+      const nextCard = els.deckRail.querySelector(`[data-deck-index="${deckCursor}"]`);
+      if (nextCard) {
+        nextCard.focus();
+        nextCard.scrollIntoView({ block: 'nearest', inline: 'center' });
+      }
     });
+
+    els.deckRail.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      deckDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startScroll: els.deckRail.scrollLeft,
+        dragged: false,
+        suppressClick: false
+      };
+      els.deckRail.classList.add('is-dragging');
+    });
+
+    els.deckRail.addEventListener('pointermove', (event) => {
+      if (!deckDrag || event.pointerId !== deckDrag.pointerId) return;
+      const distance = event.clientX - deckDrag.startX;
+      if (Math.abs(distance) > 4) deckDrag.dragged = true;
+      if (deckDrag.dragged) {
+        event.preventDefault();
+        if (!els.deckRail.hasPointerCapture(event.pointerId)) {
+          els.deckRail.setPointerCapture(event.pointerId);
+        }
+        els.deckRail.scrollLeft = deckDrag.startScroll - distance;
+      }
+    });
+
+    const finishDeckDrag = (event) => {
+      if (!deckDrag || event.pointerId !== deckDrag.pointerId) return;
+      deckDrag.suppressClick = deckDrag.dragged;
+      els.deckRail.classList.remove('is-dragging');
+      if (els.deckRail.hasPointerCapture(event.pointerId)) els.deckRail.releasePointerCapture(event.pointerId);
+      const finished = deckDrag;
+      window.setTimeout(() => {
+        if (deckDrag === finished) deckDrag = null;
+      }, 0);
+    };
+    els.deckRail.addEventListener('pointerup', finishDeckDrag);
+    els.deckRail.addEventListener('pointercancel', finishDeckDrag);
+
+    els.deckRail.addEventListener('wheel', (event) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      els.deckRail.scrollLeft += event.deltaY;
+    }, { passive: false });
+
+    els.flipTarot.addEventListener('click', flipSelectedCards);
+    els.clearPicks.addEventListener('click', clearRevealedTarot);
+    els.reproduceSeed.addEventListener('click', reproduceFromInput);
+    els.redrawTarot.addEventListener('click', redrawTarot);
 
     els.skipTarot.addEventListener('click', () => {
       state.tarot.skip = true;
       state.tarot.seed = null;
+      state.tarot.picks = [];
       tarotCards = [];
       els.tarotCards.innerHTML = '';
       els.tarotSeedPanel.hidden = true;
@@ -1189,7 +1432,7 @@
 
     els.prev3.addEventListener('click', () => setStep(2));
     els.next3.addEventListener('click', () => {
-      if (!tarotCards.length) return;
+      if (!tarotCards.length || !validateTarotPicks(state.tarot.picks, state.tarot.spread)) return;
       state.tarot.skip = false;
       goForward(4);
     });
@@ -1202,6 +1445,7 @@
     });
 
     els.copyShareButton.addEventListener('click', copyShareLink);
+    els.generateShareButton.addEventListener('click', openSharePage);
     els.printButton.addEventListener('click', () => window.print());
   }
 
