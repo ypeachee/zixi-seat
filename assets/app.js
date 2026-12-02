@@ -467,6 +467,20 @@
     }
     if (step === 3) {
       renderTarotStep();
+      const alignDeck = () => {
+        if (currentStep !== 3) return;
+        const rail = document.getElementById('deckRail');
+        if (!rail) return;
+        const bar = document.getElementById('tarotActionBar');
+        const barHeight = bar ? bar.getBoundingClientRect().height + 28 : 118;
+        const limit = window.innerHeight - barHeight;
+        const rect = rail.getBoundingClientRect();
+        if (rect.bottom > limit) {
+          window.scrollBy({ top: Math.ceil(rect.bottom - limit), behavior: 'smooth' });
+        }
+      };
+      requestAnimationFrame(() => requestAnimationFrame(alignDeck));
+      setTimeout(alignDeck, 280);
     }
     if (step === 4) {
       renderResult();

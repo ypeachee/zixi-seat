@@ -197,6 +197,15 @@
           <div id="deckRail" class="deck-rail" role="listbox" aria-label="78 张背面塔罗牌，可横向拖动选择" tabindex="0"></div>
         </section>
 
+        <div id="tarotActionBar" class="draw-action-bar" aria-label="抽牌操作">
+          <strong id="pickStatus">已选 0/3</strong>
+          <div class="draw-action-buttons">
+            <button id="flipTarot" class="button primary" type="button" disabled>翻牌</button>
+            <button id="clearPicks" class="button ghost" type="button">清空</button>
+            <button id="skipTarot" class="button ghost" type="button">跳过抽牌</button>
+          </div>
+        </div>
+
         <div id="tarotCards" class="tarot-grid" aria-live="polite"></div>
 
         <div id="tarotSeedPanel" class="seed-panel" hidden>
@@ -223,14 +232,7 @@
           <button id="next3" class="button primary" type="button" disabled>查看结果</button>
         </div>
 
-        <div id="tarotActionBar" class="draw-action-bar" aria-label="抽牌操作">
-          <strong id="pickStatus">已选 0/3</strong>
-          <div class="draw-action-buttons">
-            <button id="flipTarot" class="button primary" type="button" disabled>翻牌</button>
-            <button id="clearPicks" class="button ghost" type="button">清空</button>
-            <button id="skipTarot" class="button ghost" type="button">跳过抽牌</button>
-          </div>
-        </div>
+
       </section>
 
       <section id="step4" class="step-panel result-panel" data-step="4" aria-labelledby="step4Title" hidden>

@@ -1,20 +1,25 @@
-﻿# 自习选位（zixi-seat）
+# 自习选位（zixi-seat）
 
-一个零构建、零依赖、零网络请求的静态四步向导：输入房间与时间，抽取塔罗牌，得到落座方位、面朝方向、行动建议和房间九宫示意图。
+一个零构建、零依赖、零网络请求的静态四步向导：输入房间与时间，从 78 张背面牌中手动选牌，得到落座方位、面朝方向、行动建议、房间九宫示意图和可打印分享海报。
 
 ## 文件
 
 ```text
 index.html
+share.html
 assets/app.css
 assets/app.js
+assets/room.js
+assets/share.css
+assets/share.js
 data/seat.js
 data/tarot.js
 data/cities.js
+data/qr.js
 tools/check.py
 ```
 
-`data/` 下的文件是只读数据，不要手工改写。页面直接通过 `<script>` 读取 `window.SEAT_DATA`、`window.TAROT`、`window.CITIES`。
+`data/` 下的文件是只读数据，不要手工改写。页面直接通过 `<script>` 读取 `window.SEAT_DATA`、`window.TAROT`、`window.CITIES`，分享页还读取 `window.SITE_QR` 与 `window.SITE_URL`。`assets/room.js` 把房间九宫 SVG 渲染器共享给主页面和分享页。
 
 ## 本地运行
 
@@ -32,6 +37,18 @@ http://localhost:8099/
 
 也可以使用任意等价静态服务器。建议不要直接双击 `index.html`，因为分享链接和剪贴板在 `file://` 下的浏览器行为不完全一致。
 
+## 分享页
+
+完成结果页后，点击「生成分享页」会打开：
+
+```text
+share.html#s=<base64url 状态>
+```
+
+分享页只读取地址里的状态，不修改 hash，也不上传数据。它会生成一张带结论、房间九宫图、三条行动建议、塔罗牌面和二维码的 A4 海报；点击「打印 / 存 PDF」即可单页打印。
+
+二维码来自 `data/qr.js`：`window.SITE_QR` 是生成好的内联 SVG，`window.SITE_URL` 是二维码下方显示的站点地址。该文件由 `segno` 离线生成，不依赖图片资源或网络请求。
+
 ## 自检
 
 ```bash
@@ -40,12 +57,17 @@ python tools/check.py
 
 脚本只依赖 Python 标准库，会检查：
 
-- 本地脚本和样式引用是否存在；
+- 主页面与分享页的本地脚本和样式引用是否存在；
 - 页面、脚本、数据中是否存在外部资源或浏览器存储调用；
 - 三份数据文件是否能解析，以及 seat 数据的基本形状；
 - `app.js` 使用的静态 DOM id 是否都能在 `index.html` 找到；
 - 2026-12-05 辰时的两条计分规则；
-- 同一 seed 的 three 牌阵是否可复现。
+- 同一 seed 的 three 牌阵是否可复现；
+- 两个页面是否都加载共享房间图和 `data/qr.js`；
+- `qr.js` 是否能解析出内联 SVG 与站点地址；
+- 塔罗翻牌状态是否能移除 `is-drawing`；
+- `hall` 房间类型与 `wins` 多窗状态是否存在；
+- `tarot.picks` 是否有按牌阵张数校验的函数。
 
 最后一行应为 `DONE 0`。
 

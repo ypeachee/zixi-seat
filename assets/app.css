@@ -1828,17 +1828,16 @@ body[data-step="4"] .room-svg-wrap {
 }
 
 .draw-action-bar {
-  position: fixed;
+  position: sticky;
   z-index: 40;
-  right: 12px;
   bottom: 14px;
-  left: 12px;
   display: flex;
-  width: min(calc(100% - 24px), 860px);
+  width: 100%;
+  max-width: 860px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 auto;
+  margin: 12px auto 0;
   padding: 11px 13px;
   border: 1px solid rgba(201, 163, 74, 0.35);
   border-radius: 15px;
@@ -1877,14 +1876,6 @@ body:not([data-step="3"]) .draw-action-bar {
 }
 
 @media (max-width: 560px) {
-  .win-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .win-choice {
-    min-width: 0;
-  }
-
   .deck-section {
     padding: 12px 10px;
   }
@@ -1925,5 +1916,56 @@ body:not([data-step="3"]) .draw-action-bar {
 
   .tarot-next-actions {
     margin-bottom: 126px;
+  }
+}
+
+/* 抽牌步骤：底部固定操作条不遮牌堆（Hermes 复审补充） */
+#step3 {
+  padding-bottom: 24px;
+}
+
+.deck-rail {
+  scroll-padding-bottom: 80px;
+}
+
+@media (max-width: 560px) {
+  #step3 {
+    padding-bottom: 150px;
+  }
+}
+
+/* 抽牌步骤 · 窄屏压缩，让牌堆尽早进入首屏 */
+@media (max-width: 560px) {
+  #step3 .panel-heading p:not(.eyebrow) {
+    display: none;
+  }
+
+  #step3 .field {
+    margin-top: 10px;
+  }
+
+  #step3 .deck-heading p,
+  #step3 .deck-heading h3 {
+    display: none;
+  }
+
+  #step3 .deck-heading {
+    margin: 0;
+  }
+
+  #step3 .panel-heading h2 {
+    font-size: 1.32rem;
+  }
+
+  #step3 .tarot-toolbar .soft-hint {
+    display: none;
+  }
+
+  #step3 .tarot-toolbar {
+    margin-top: 8px;
+  }
+
+  #step3 .deck-rail {
+    margin-top: 6px;
   }
 }

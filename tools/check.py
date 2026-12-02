@@ -327,14 +327,53 @@ def tarot_draw(tarot: dict[str, Any], seed: int, factor: str = "afternoon") -> t
     return tuple(picked)
 
 
+def tarot_deck_order(
+    tarot: dict[str, Any],
+    seed: int,
+    factor: str = "afternoon",
+) -> tuple[tuple[str, int, bool], ...]:
+    deck: list[tuple[str, int, str]] = []
+    for index, card in enumerate(tarot["majors"]):
+        deck.append(("major", index, card["elem"]))
+    for suit_index, suit in enumerate(tarot["suits"]):
+        for rank_index in range(len(tarot["ranks"])):
+            deck.append(("minor", suit_index * 100 + rank_index, suit["elem"]))
+
+    factor_elements = {"morning": {"火", "风"}, "afternoon": {"水", "土"}, "night": set()}[factor]
+    major_keys = (0, 1, 0)
+    upright_chances = (0.6, 0.6, 0.7)
+    random_value = mulberry32(seed)
+    ordered: list[tuple[str, int, bool]] = []
+    for position in range(78):
+        major_key = major_keys[position] if position < len(major_keys) else 0
+        weights = []
+        for kind, _, element in deck:
+            base = 60 / 28 if major_key == 1 and kind == "major" else 1
+            boost = (1 if factor == "night" and kind == "major" else 0) + (1 if element in factor_elements else 0)
+            weights.append(base * (1.08 if boost else 1))
+        cursor = random_value() * sum(weights)
+        chosen_index = len(deck) - 1
+        for index, weight in enumerate(weights):
+            cursor -= weight
+            if cursor < 0:
+                chosen_index = index
+                break
+        kind, card_index, _ = deck.pop(chosen_index)
+        chance = upright_chances[position] if position < len(upright_chances) else 0.6
+        ordered.append((kind, card_index, random_value() < chance))
+    return tuple(ordered)
+
+
 def check_tarot_determinism() -> None:
     try:
         tarot = parse_window_json("tarot.js", "TAROT")
         runs = [tarot_draw(tarot, 3141592653, "afternoon") for _ in range(3)]
+        deck_runs = [tarot_deck_order(tarot, 3141592653, "afternoon") for _ in range(3)]
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
-        report(False, "7. same seed three spread is deterministic", str(error))
+        report(False, "7. same seed deck and spread are deterministic", str(error))
         return
-    report(runs[0] == runs[1] == runs[2], "7. same seed three spread is deterministic", str(runs[0]))
+    ok = runs[0] == runs[1] == runs[2] and deck_runs[0] == deck_runs[1] == deck_runs[2]
+    report(ok, "7. same seed deck and spread are deterministic", f"deck={len(deck_runs[0])} cards; spread={runs[0]}")
 
 
 def check_shared_pages() -> None:
