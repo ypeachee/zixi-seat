@@ -77,7 +77,11 @@ def check_forbidden_resources() -> None:
     files = [INDEX, SHARE]
     for directory in (ASSETS, DATA):
         if directory.is_dir():
-            files.extend(path for path in directory.rglob("*") if path.is_file())
+            files.extend(
+                path
+                for path in directory.rglob("*")
+                if path.is_file() and path.suffix.lower() not in {".woff", ".woff2"}
+            )
     violations = []
     for path in files:
         try:

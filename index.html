@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111010">
+  <meta name="theme-color" content="#FFFCF0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#100F0F" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="data:,">
   <title>自习选位 · 今天坐哪里</title>
   <link rel="stylesheet" href="assets/app.css">
@@ -12,26 +13,21 @@
   <div class="page-shell">
     <header class="site-header">
       <div class="brand-row">
-        <div>
-          <p class="eyebrow">奇门 × 黄历 × 塔罗</p>
-          <h1>自习选位</h1>
-        </div>
-        <p class="brand-note">房间、时间、牌面，最后只留一个可执行的位置。</p>
+        <h1>自习选位</h1>
       </div>
       <nav class="step-nav" aria-label="填写进度">
-        <button type="button" class="step-link" data-step="1" aria-current="step"><span class="step-number">①</span><span>房间</span></button>
-        <button type="button" class="step-link" data-step="2" disabled><span class="step-number">②</span><span>时间</span></button>
-        <button type="button" class="step-link" data-step="3" disabled><span class="step-number">③</span><span>抽牌</span></button>
-        <button type="button" class="step-link" data-step="4" disabled><span class="step-number">④</span><span>结果</span></button>
+        <button type="button" class="step-link" data-step="1" aria-current="step"><span class="step-number">1</span><span>房间</span></button>
+        <button type="button" class="step-link" data-step="2" disabled><span class="step-number">2</span><span>时间</span></button>
+        <button type="button" class="step-link" data-step="3" disabled><span class="step-number">3</span><span>抽牌</span></button>
+        <button type="button" class="step-link" data-step="4" disabled><span class="step-number">4</span><span>结果</span></button>
       </nav>
     </header>
 
     <main>
       <section id="step1" class="step-panel" data-step="1" aria-labelledby="step1Title">
         <div class="panel-heading">
-          <p class="eyebrow">01 / 房间</p>
-          <h2 id="step1Title">先把空间说明白</h2>
-          <p>不确定的项可以留白；窗户和出生信息只会作为文案与附加权重。</p>
+          <h2 id="step1Title">房间信息</h2>
+          <p>不确定的项可以留白，窗户与出生信息只作为附加参考。</p>
         </div>
 
         <div class="form-grid">
@@ -130,9 +126,8 @@
 
       <section id="step2" class="step-panel" data-step="2" aria-labelledby="step2Title" hidden>
         <div class="panel-heading">
-          <p class="eyebrow">02 / 时间</p>
-          <h2 id="step2Title">选一个能坐下来的时段</h2>
-          <p>盘面按所选日期的真实数据读取，不在这里写死方位。</p>
+          <h2 id="step2Title">时间</h2>
+          <p>盘面按所选日期的真实数据读取。</p>
         </div>
 
         <div class="time-top-grid">
@@ -161,9 +156,8 @@
 
       <section id="step3" class="step-panel" data-step="3" aria-labelledby="step3Title" hidden>
         <div class="panel-heading">
-          <p class="eyebrow">03 / 抽牌</p>
-          <h2 id="step3Title">给当下加一层观察</h2>
-          <p>塔罗只作提醒，不替你保证结果。抽牌可以跳过，跳过就不显示塔罗小结。</p>
+          <h2 id="step3Title">抽牌</h2>
+          <p>塔罗只作提醒；可以直接跳过。</p>
         </div>
 
         <div class="field">
@@ -181,10 +175,7 @@
         </fieldset>
 
         <div class="tarot-toolbar">
-          <div>
-            <p class="section-kicker">从牌堆里自己挑</p>
-            <p id="tarotFactor" class="soft-hint"></p>
-          </div>
+          <p id="tarotFactor" class="soft-hint"></p>
           <span id="deckRemaining" class="deck-counter">78 张背面牌</span>
         </div>
         <p id="drawError" class="inline-error" role="status" aria-live="polite"></p>
@@ -238,7 +229,7 @@
       <section id="step4" class="step-panel result-panel" data-step="4" aria-labelledby="step4Title" hidden>
         <div class="result-intro">
           <p id="resultRoomName" class="eyebrow">自习室</p>
-          <h2 id="step4Title">今天的学习位置</h2>
+          <h2 id="step4Title" class="sr-only">本次结果</h2>
         </div>
 
         <div class="conclusion-block">
@@ -260,31 +251,26 @@
           </figure>
 
           <div class="advice-card">
-            <p class="section-kicker">行动建议</p>
+            <h3>行动建议</h3>
             <ol id="actionList" class="action-list"></ol>
           </div>
         </div>
 
         <section class="score-section" aria-labelledby="scoreTitle">
           <div class="section-heading-row">
-            <div>
-              <p class="section-kicker">盘面拆解</p>
-              <h3 id="scoreTitle">八方位分数</h3>
-            </div>
+            <h3 id="scoreTitle">八方位分数</h3>
             <p class="soft-hint">最高分落座，第二高分决定朝向。</p>
           </div>
           <div id="scoreBars" class="score-bars"></div>
         </section>
 
         <section id="tarotSummaryWrap" class="summary-card" aria-labelledby="tarotSummaryTitle" hidden>
-          <p class="section-kicker">塔罗小结</p>
-          <h3 id="tarotSummaryTitle">把牌面收成一个动作</h3>
+          <h3 id="tarotSummaryTitle">塔罗小结</h3>
           <p id="tarotSummary"></p>
         </section>
 
         <section class="share-card" aria-labelledby="shareTitle">
           <div>
-            <p class="section-kicker">带走这次选择</p>
             <h3 id="shareTitle">分享或打印</h3>
             <p class="soft-hint">链接会把当前选择写进地址栏，不经过服务器。</p>
           </div>

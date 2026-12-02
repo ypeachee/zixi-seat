@@ -1,44 +1,23 @@
-/* Printable sharing poster, intentionally light even on screen. */
-:root {
-  color-scheme: light;
-  --poster-ink: #211e19;
-  --poster-muted: #665f55;
-  --poster-line: #d8d1c5;
-  --poster-gold: #856817;
-  --poster-paper: #fffdf8;
-}
-
+/* Printable sharing poster using the same Flexoki tokens as the main page. */
 html,
 body.share-page {
   min-height: 100%;
-  background: #e6e1d7;
-  color: var(--poster-ink);
+  background: var(--surface);
+  color: var(--text);
 }
 
 body.share-page {
   margin: 0;
-  padding: 28px 16px 42px;
-  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  padding: 32px 16px 48px;
+  font-family: var(--font-sans);
 }
 
 .share-toolbar {
   display: flex;
   width: min(100%, 210mm);
   justify-content: flex-end;
-  gap: 10px;
-  margin: 0 auto 14px;
-}
-
-.share-toolbar .button.ghost {
-  border-color: #aaa294;
-  background: rgba(255, 255, 255, 0.55);
-  color: #3f3a33;
-}
-
-.share-toolbar .button.primary {
-  border-color: #856817;
-  background: #856817;
-  color: #fffdf8;
+  gap: 8px;
+  margin: 0 auto 16px;
 }
 
 .share-poster {
@@ -46,90 +25,99 @@ body.share-page {
   width: 210mm;
   min-height: 297mm;
   margin: 0 auto;
-  padding: 12mm 13mm 11mm;
+  padding: 12mm 13mm;
   overflow: hidden;
-  border: 1px solid #d2cabf;
-  border-radius: 3px;
-  background:
-    linear-gradient(135deg, rgba(133, 104, 23, 0.035), transparent 28%),
-    var(--poster-paper);
-  box-shadow: 0 20px 70px rgba(57, 48, 35, 0.18);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
 }
 
 .poster-header {
-  position: relative;
-  padding-bottom: 5mm;
-  border-bottom: 1px solid var(--poster-line);
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
 
 .poster-eyebrow,
 .poster-label {
   margin: 0;
-  color: var(--poster-gold);
-  font-size: 9pt;
-  font-weight: 720;
-  letter-spacing: 0.16em;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .poster-header h1 {
-  margin: 2px 0 0;
-  font-family: Georgia, "Songti SC", "SimSun", serif;
-  font-size: 30pt;
-  font-weight: 520;
-  letter-spacing: 0.03em;
-  line-height: 1;
+  margin: 4px 0 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .poster-room {
-  margin: 14px 0 0;
-  font-family: Georgia, "Songti SC", "SimSun", serif;
-  font-size: 15pt;
-  font-weight: 560;
+  margin: 16px 0 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .poster-when {
-  margin: 5px 0 0;
-  color: var(--poster-muted);
-  font-size: 9.5pt;
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
 }
 
 .poster-conclusion {
-  padding: 9mm 0 7mm;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .poster-conclusion h2 {
-  margin: 3mm 0 2mm;
-  color: var(--poster-ink);
-  font-family: Georgia, "Songti SC", "SimSun", serif;
-  font-size: 30pt;
-  font-weight: 560;
-  line-height: 1.12;
+  margin: 8px 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: clamp(32px, 6vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .poster-conclusion h2 strong {
-  color: var(--poster-gold);
-  font-weight: 650;
+  color: var(--accent);
+  font-weight: inherit;
 }
 
 .poster-meta,
 .poster-note {
   margin: 0;
-  color: var(--poster-muted);
-  font-size: 9pt;
-  line-height: 1.55;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.poster-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .poster-note {
-  max-width: 155mm;
-  margin-top: 2mm;
+  max-width: 680px;
+  margin-top: 8px;
 }
 
 .poster-grid {
   display: grid;
-  grid-template-columns: 84mm minmax(0, 1fr);
-  gap: 9mm;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
   align-items: start;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .poster-map,
@@ -140,137 +128,119 @@ body.share-page {
 .poster-map h3,
 .poster-actions h3,
 .poster-tarot h3 {
-  margin: 0 0 3mm;
-  color: var(--poster-ink);
-  font-size: 10pt;
-  font-weight: 720;
-  letter-spacing: 0.08em;
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .share-room-svg {
   width: 100%;
-  max-width: 78mm;
+  max-width: 320px;
   margin: 0 auto;
 }
 
-.share-room-svg svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .share-room-svg .room-cell {
-  fill: #fffdf8;
-  stroke: #cfc7ba;
+  fill: var(--paper);
+  stroke: var(--line);
 }
 
 .share-room-svg .room-cell.recommended {
-  fill: #f0e6c9;
-  stroke: #856817;
+  fill: var(--accent-weak);
+  stroke: var(--accent);
 }
 
 .share-room-svg .room-cell.center {
-  fill: #f5f0e7;
+  fill: var(--surface);
 }
 
 .share-room-svg .room-label,
 .share-room-svg .map-note {
-  fill: #403a32;
+  fill: var(--text);
 }
 
-.share-room-svg .room-label.gold {
-  fill: #856817;
+.share-room-svg .room-cell.recommended + .room-label {
+  fill: var(--accent);
 }
 
 .share-room-svg .seat-halo {
-  fill: rgba(133, 104, 23, 0.2);
+  stroke: var(--accent);
 }
 
 .share-room-svg .seat-dot {
-  fill: #856817;
+  fill: var(--accent);
 }
 
 .share-room-svg .face-arrow {
-  color: #856817;
+  color: var(--accent);
 }
 
 .share-room-svg .door-line,
 .share-room-svg .window-line {
-  stroke: #4d463c;
-}
-
-.poster-caption {
-  margin: 2mm 0 0;
-  color: var(--poster-muted);
-  font-size: 7.5pt;
-  text-align: center;
+  stroke: var(--text-2);
 }
 
 .poster-actions ol {
   display: grid;
-  gap: 4mm;
+  gap: 16px;
   margin: 0;
-  padding-left: 5mm;
+  padding-left: 24px;
 }
 
 .poster-actions li {
-  padding-left: 1mm;
-  font-size: 9.5pt;
+  padding-left: 4px;
+  color: var(--text);
+  font-size: 15px;
   line-height: 1.65;
 }
 
 .poster-tarot {
-  margin-top: 7mm;
-  padding-top: 5mm;
-  border-top: 1px solid var(--poster-line);
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 
 .poster-tarot-row {
   display: flex;
-  gap: 2mm;
-  margin: 0 0 2.2mm;
-  color: #39342d;
-  font-size: 8.8pt;
-  line-height: 1.45;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .poster-tarot-row span:first-child {
-  flex: 0 0 15mm;
-  color: var(--poster-gold);
-  font-weight: 680;
+  flex: 0 0 64px;
+  color: var(--text-2);
 }
 
 .poster-footer {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10mm;
-  margin-top: 10mm;
-  padding-top: 4mm;
-  border-top: 1px solid var(--poster-line);
+  gap: 40px;
+  padding-top: 32px;
 }
 
 .poster-local-note {
   margin: 0;
-  color: #403a32;
-  font-size: 8.5pt;
+  color: var(--text);
+  font-size: 13px;
 }
 
 .poster-footer-button {
   display: inline-flex;
-  margin-top: 3mm;
-  padding: 7px 11px;
-  border-color: #aaa294;
-  background: #fff;
-  color: #403a32;
-  font-size: 8pt;
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 13px;
   text-decoration: none;
 }
 
 .poster-disclaimer {
-  margin: 2mm 0 0;
-  color: #8b8378;
-  font-size: 7.5pt;
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 .poster-qr-block {
@@ -278,54 +248,63 @@ body.share-page {
   text-align: center;
 }
 
+.poster-qr-label {
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
 .poster-qr {
   width: 168px;
   height: 168px;
-  padding: 5px;
-  border: 1px solid #d8d1c5;
-  background: #fff;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: #FFFFFF; /* allow-pure */
 }
 
 .poster-qr svg {
   display: block;
   width: 100%;
   height: 100%;
-  color: #111;
+  color: #000000; /* allow-pure */
 }
 
 .poster-url {
   max-width: 168px;
-  margin: 2mm auto 0;
+  margin: 8px auto 0;
   overflow-wrap: anywhere;
-  color: var(--poster-muted);
-  font-size: 7pt;
-  line-height: 1.35;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .noscript {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  padding: 12px;
-  background: #fff;
-  color: #111;
+  right: 24px;
+  bottom: 24px;
+  left: 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--text);
   text-align: center;
 }
 
 @media (max-width: 820px) {
   body.share-page {
-    padding: 12px 8px 24px;
+    padding: 16px 8px 32px;
   }
 
   .share-poster {
     width: 100%;
     min-height: 0;
-    padding: 22px 18px;
+    padding: 32px 24px;
   }
 
   .poster-conclusion h2 {
-    font-size: clamp(2rem, 10vw, 3rem);
+    font-size: clamp(28px, 8vw, 40px);
   }
 
   .poster-grid {
@@ -359,7 +338,7 @@ body.share-page {
   }
 
   .poster-qr-block {
-    margin-top: 8mm;
+    margin-top: 32px;
   }
 }
 
@@ -369,11 +348,25 @@ body.share-page {
     margin: 0;
   }
 
+  :root {
+    color-scheme: light;
+    --paper: #FFFCF0;
+    --surface: #F2F0E5;
+    --line: #E6E4D9;
+    --line-strong: #DAD8CE;
+    --text: #100F0F;
+    --text-2: #6F6E69;
+    --text-3: #9F9D96;
+    --accent: #205EA6;
+    --accent-weak: #E3EAF4;
+    --reading: #FFFCF0;
+  }
+
   html,
   body.share-page {
     width: 210mm;
     height: 297mm;
-    background: #fff;
+    background: #FFFFFF; /* allow-pure */
   }
 
   body.share-page {
@@ -393,28 +386,27 @@ body.share-page {
     padding: 10mm 12mm;
     border: 0;
     border-radius: 0;
-    box-shadow: none;
+    background: #FFFFFF; /* allow-pure */
     break-after: avoid;
     page-break-after: avoid;
   }
 
   .poster-conclusion {
-    padding: 7mm 0 5mm;
+    padding: 24px 0 20px;
+  }
+
+  .poster-grid {
+    padding: 24px 0;
   }
 
   .poster-footer {
-    margin-top: 7mm;
+    margin-top: 0;
+    padding-top: 24px;
   }
 
   .poster-qr {
-    width: 120px;
-    height: 120px;
+    width: 168px;
+    height: 168px;
+    background: #FFFFFF; /* allow-pure */
   }
-}
-
-.poster-qr-label {
-  margin: 0 0 2mm;
-  color: var(--poster-muted);
-  font-size: 8pt;
-  letter-spacing: 0.04em;
 }

@@ -274,10 +274,11 @@
     if (state.room.lon === null || state.room.lon < -180 || state.room.lon > 180) issues.push('请填写 -180 到 180 之间的经度');
     if (!state.room.door) issues.push('请选择进门后面朝的方位');
 
-    els.citySelect.setAttribute('aria-invalid', state.room.city ? 'false' : 'true');
-    els.longitudeInput.setAttribute('aria-invalid', state.room.lon === null || state.room.lon < -180 || state.room.lon > 180 ? 'true' : 'false');
-    els.doorSelect.setAttribute('aria-invalid', state.room.door ? 'false' : 'true');
-    els.next1.disabled = issues.length > 0;
+    const markInvalid = showError === true;
+    els.citySelect.setAttribute('aria-invalid', markInvalid && !state.room.city ? 'true' : 'false');
+    els.longitudeInput.setAttribute('aria-invalid', markInvalid && (state.room.lon === null || state.room.lon < -180 || state.room.lon > 180) ? 'true' : 'false');
+    els.doorSelect.setAttribute('aria-invalid', markInvalid && !state.room.door ? 'true' : 'false');
+    els.next1.disabled = false;
     if (showError === false) return issues.length === 0;
     els.step1Error.textContent = issues.length ? `${issues.join('；')}。` : '';
 
@@ -1178,7 +1179,7 @@
     if (spreadRadio) spreadRadio.checked = true;
     renderSolarTime();
     renderTimeChips();
-    validateStep1(true);
+    validateStep1(false);
   }
 
   function restoreFromHash() {
@@ -1279,17 +1280,17 @@
       const city = CITIES.find((item) => item.n === els.citySelect.value);
       els.longitudeInput.value = city ? String(city.lon) : '';
       renderSolarTime();
-      validateStep1(true);
+      validateStep1(false);
     });
 
     [els.roomNameInput, els.longitudeInput, els.doorSelect, els.birthYearInput, els.sexSelect].forEach((control) => {
       control.addEventListener('input', () => {
         renderSolarTime();
-        validateStep1(true);
+        validateStep1(false);
       });
       control.addEventListener('change', () => {
         renderSolarTime();
-        validateStep1(true);
+        validateStep1(false);
       });
     });
 
@@ -1297,24 +1298,24 @@
       const button = event.target.closest('[data-win]');
       if (!button) return;
       toggleWin(button.dataset.win);
-      validateStep1(true);
+      validateStep1(false);
     });
 
     els.clearWins.addEventListener('click', () => {
       els.winChoices.querySelectorAll('[data-win]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
       state.room.wins = [];
-      validateStep1(true);
+      validateStep1(false);
     });
 
     document.querySelectorAll('input[name="roomType"]').forEach((radio) => {
-      radio.addEventListener('change', () => validateStep1(true));
+      radio.addEventListener('change', () => validateStep1(false));
     });
 
     els.needChips.addEventListener('click', (event) => {
       const chip = event.target.closest('[data-need]');
       if (!chip) return;
       updateNeedChip(chip);
-      validateStep1(true);
+      validateStep1(false);
     });
 
     els.next1.addEventListener('click', () => {
@@ -1360,7 +1361,18 @@
       }
       const card = event.target.closest('[data-deck-index]');
       if (!card || card.disabled) return;
-      selectDeckCard(Number(card.dataset.deckIndex));
+      const index = Number(card.dataset.deckIndex);
+      selectDeckCard(index);
+      if (state.tarot.picks.includes(index)) {
+        const railRect = els.deckRail.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const outside = cardRect.left < railRect.left || cardRect.right > railRect.right;
+        if (outside) {
+          const target = els.deckRail.scrollLeft + (cardRect.left - railRect.left)
+            - (railRect.width - cardRect.width) / 2;
+          els.deckRail.scrollLeft = Math.max(0, target);
+        }
+      }
     });
 
     els.deckRail.addEventListener('keydown', (event) => {
@@ -1472,7 +1484,7 @@
     if (!restoreFromHash()) {
       maxStep = 1;
       setStep(1);
-      validateStep1(true);
+      validateStep1(false);
     }
   }
 

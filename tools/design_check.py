@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Visual-system checks for the zixi-seat static site."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+HTML_FILES = (ROOT / "index.html", ROOT / "share.html")
+CSS_FILES = sorted(ASSETS.glob("*.css"))
+
+ALLOWED_HEX = {
+    "fffcf0", "f2f0e5", "e6e4d9", "dad8ce", "cecdc3", "b7b5ac",
+    "9f9d96", "878580", "6f6e69", "100f0f", "1c1b1a", "282726",
+    "343331", "403e3c", "575653", "205ea6", "4385be", "e3eaf4",
+    "1e2a36", "c03e35", "d14d41", "ffffff", "000000", "111010",
+}
+PURE_HEX = {"ffffff", "000000"}
+ALLOWED_RADII = {4, 8, 12, 16, 24, 999}
+SPACING_PROPERTY = re.compile(
+    r"^(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left)(?:-(?:top|right|bottom|left))?$",
+    re.IGNORECASE,
+)
+
+FAILURES = 0
+
+
+def report(ok: bool, label: str, detail: str = "") -> None:
+    global FAILURES
+    status = "PASS" if ok else "FAIL"
+    suffix = f" - {detail}" if detail else ""
+    print(f"{status} {label}{suffix}")
+    if not ok:
+        FAILURES += 1
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8-sig")
+
+
+def css_rows() -> list[tuple[Path, str]]:
+    return [(path, read(path)) for path in CSS_FILES]
+
+
+def check_decorative_effects() -> None:
+    forbidden = ("linear-gradient", "radial-gradient", "conic-gradient", "backdrop-filter")
+    hits = []
+    for path, text in css_rows():
+        lower = text.lower()
+        for token in forbidden:
+            if token in lower:
+                hits.append(f"{path.name}: {token}")
+    report(not hits, "1. no gradients or backdrop filters", "; ".join(hits))
+
+
+def check_legacy_gold() -> None:
+    forbidden = ("#c9a34a", "#d9a63c", "gold")
+    hits = []
+    for path, text in css_rows():
+        lower = text.lower()
+        for token in forbidden:
+            if token in lower:
+                hits.append(f"{path.name}: {token}")
+    report(not hits, "2. no legacy gold tokens", "; ".join(hits))
+
+
+def check_hex_allowlist() -> None:
+    hits = []
+    for path, text in css_rows():
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            for match in re.finditer(r"#[0-9a-fA-F]{6}\b", line):
+                value = match.group(0)[1:].lower()
+                if value not in ALLOWED_HEX:
+                    hits.append(f"{path.name}:{line_number}: #{value}")
+                elif value in PURE_HEX and "allow-pure" not in line.lower():
+                    hits.append(f"{path.name}:{line_number}: #{value} needs allow-pure")
+    report(not hits, "3. CSS HEX values are approved tokens", "; ".join(hits[:12]))
+
+
+def check_spacing_grid() -> None:
+    hits = []
+    for path, text in css_rows():
+        clean = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+        for match in re.finditer(r"(?P<prop>[-\w]+)\s*:\s*(?P<value>[^;{}]+);", clean):
+            prop = match.group("prop")
+            if not SPACING_PROPERTY.fullmatch(prop):
+                continue
+            for amount in re.findall(r"-?(?:\d+\.\d+|\d+)px", match.group("value")):
+                number = float(amount[:-2])
+                if number in (0, 1) or (number > 1 and number.is_integer() and number % 4 == 0):
+                    continue
+                hits.append(f"{path.name}: {prop}: {match.group('value').strip()}")
+                break
+    report(not hits, "4. spacing follows the 4px grid", "; ".join(hits[:12]))
+
+
+def check_single_accent() -> None:
+    values = []
+    for path, text in css_rows():
+        for match in re.finditer(r"--accent\s*:\s*(#[0-9a-fA-F]{6})\s*;", text):
+            values.append((path.name, match.group(1).lower()))
+    ok = bool(values) and all(value in {"#205ea6", "#4385be"} for _, value in values)
+    report(ok, "5. accent uses the approved blue tokens", ", ".join(f"{p}:{v}" for p, v in values))
+
+
+def check_fonts_and_external_links() -> None:
+    hits = []
+    face_count = 0
+    for path, text in css_rows():
+        for block in re.finditer(r"@font-face\s*\{(.*?)\}", text, flags=re.DOTALL):
+            face_count += 1
+            body = block.group(1)
+            sources = re.search(r"src\s*:\s*([^;]+);", body, flags=re.IGNORECASE)
+            if not sources:
+                hits.append(f"{path.name}: @font-face without src")
+                continue
+            urls = re.findall(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", sources.group(1))
+            if not urls:
+                hits.append(f"{path.name}: @font-face src has no local url")
+            for source in urls:
+                if source.startswith(("http://", "https://", "data:")):
+                    hits.append(f"{path.name}: remote font {source}")
+                    continue
+                target = (path.parent / source).resolve()
+                if not target.is_file():
+                    hits.append(f"{path.name}: missing font {source}")
+    if face_count < 2:
+        hits.append(f"expected at least 2 @font-face rules, found {face_count}")
+    for path in HTML_FILES:
+        text = read(path)
+        if "http://" in text or "https://" in text:
+            hits.append(f"{path.name}: external URL reference")
+    report(not hits, "6. self-hosted fonts and no external page links", "; ".join(hits))
+
+
+def check_radius_tokens() -> None:
+    variables: dict[str, str] = {}
+    source_rows = css_rows()
+    for _, text in source_rows:
+        for match in re.finditer(r"(--[\w-]+)\s*:\s*([^;{}]+);", text):
+            variables[match.group(1)] = match.group(2).strip()
+
+    hits = []
+    for path, text in source_rows:
+        for match in re.finditer(r"border-radius\s*:\s*([^;{}]+);", text, flags=re.IGNORECASE):
+            value = match.group(1).strip()
+            for _ in range(4):
+                value = re.sub(
+                    r"var\(\s*(--[\w-]+)\s*\)",
+                    lambda item: variables.get(item.group(1), item.group(0)),
+                    value,
+                )
+            for amount in re.findall(r"(?:\d+\.\d+|\d+)px", value):
+                number = float(amount[:-2])
+                if number not in ALLOWED_RADII:
+                    hits.append(f"{path.name}: border-radius: {match.group(1).strip()}")
+                    break
+            for percent in re.findall(r"(?:\d+\.\d+|\d+)%", value):
+                if float(percent[:-1]) != 50:
+                    hits.append(f"{path.name}: border-radius: {match.group(1).strip()}")
+                    break
+    report(not hits, "7. border radii use the approved scale", "; ".join(hits[:12]))
+
+
+def main() -> int:
+    check_decorative_effects()
+    check_legacy_gold()
+    check_hex_allowlist()
+    check_spacing_grid()
+    check_single_accent()
+    check_fonts_and_external_links()
+    check_radius_tokens()
+    print(f"DONE {FAILURES}")
+    return FAILURES
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
