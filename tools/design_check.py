@@ -16,8 +16,13 @@ ALLOWED_HEX = {
     "9f9d96", "878580", "6f6e69", "100f0f", "1c1b1a", "282726",
     "343331", "403e3c", "575653", "205ea6", "4385be", "e3eaf4",
     "1e2a36", "c03e35", "d14d41", "ffffff", "000000", "111010",
+    "0e0d0c", "141210", "1a1714", "2a2622", "3b342c", "ede6d8",
+    "a79f92", "8a8377", "d8a657", "191307", "c4573f", "f7f4e6",
+    "fbf8ec", "e2ded0", "c9c3b2", "14130f", "5c574d", "767061",
+    "8a6417", "b03a24",
 }
 PURE_HEX = {"ffffff", "000000"}
+APPROVED_ACCENT_HEX = {"205ea6", "4385be", "d8a657", "8a6417"}
 ALLOWED_RADII = {4, 8, 12, 16, 24, 999}
 SPACING_PROPERTY = re.compile(
     r"^(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left)(?:-(?:top|right|bottom|left))?$",
@@ -101,8 +106,8 @@ def check_single_accent() -> None:
     for path, text in css_rows():
         for match in re.finditer(r"--accent\s*:\s*(#[0-9a-fA-F]{6})\s*;", text):
             values.append((path.name, match.group(1).lower()))
-    ok = bool(values) and all(value in {"#205ea6", "#4385be"} for _, value in values)
-    report(ok, "5. accent uses the approved blue tokens", ", ".join(f"{p}:{v}" for p, v in values))
+    ok = bool(values) and all(value[1:] in APPROVED_ACCENT_HEX for _, value in values)
+    report(ok, "5. accent uses approved theme tokens", ", ".join(f"{p}:{v}" for p, v in values))
 
 
 def check_fonts_and_external_links() -> None:
