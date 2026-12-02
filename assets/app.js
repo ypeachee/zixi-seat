@@ -125,6 +125,11 @@
     tarotSummaryWrap: document.getElementById('tarotSummaryWrap'),
     tarotSummary: document.getElementById('tarotSummary'),
     tarotMini: document.getElementById('tarotMini'),
+    analysisFacts: document.getElementById('analysisFacts'),
+    palaceRows: document.getElementById('palaceRows'),
+    slotCompare: document.getElementById('slotCompare'),
+    baziNote: document.getElementById('baziNote'),
+    tarotDetail: document.getElementById('tarotDetail'),
     copyShareButton: document.getElementById('copyShareButton'),
     generateShareButton: document.getElementById('generateShareButton'),
     printButton: document.getElementById('printButton'),
@@ -819,25 +824,31 @@
     });
   }
 
-  async function revealTarotCards(animate) {
+  function revealTarotCards(animate) {
     els.tarotCards.dataset.count = String(tarotCards.length);
     els.tarotCards.style.setProperty('--tarot-cols', String(Math.min(3, Math.max(1, tarotCards.length))));
     els.tarotCards.innerHTML = tarotCards.map((card) => cardMarkup(card)).join('');
     const cards = Array.from(els.tarotCards.querySelectorAll('.tarot-card'));
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!animate || reduced) {
+    const revealAll = () => {
       cards.forEach((card) => {
         card.classList.remove('is-drawing');
         card.classList.add('is-revealed');
       });
+    };
+    if (!animate || reduced || document.hidden) {
+      revealAll();
       return;
     }
-    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
-    const flips = cards.map(async (card, index) => {
-      if (index) await wait(index * 120);
-      await flipOneCard(card);
+    document.addEventListener('visibilitychange', revealAll, { once: true });
+    cards.forEach((card, index) => {
+      card.classList.add('is-drawing');
+      const inner = card.querySelector('.tarot-card-inner');
+      if (inner) inner.style.transitionDelay = `${index * 120}ms`;
     });
-    await Promise.all(flips);
+    // 不依赖 transitionend / rAF：后台标签页会节流甚至冻结两者
+    window.requestAnimationFrame(() => window.requestAnimationFrame(revealAll));
+    window.setTimeout(revealAll, 80);
   }
 
   function showTarotSeed() {
@@ -900,7 +911,20 @@
   }
 
   async function flipSelectedCards() {
-    if (drawingLock || tarotCards.length) return;
+    if (drawingLock) return;
+    if (tarotCards.length) {
+      const stuck = !els.tarotCards.querySelector('.tarot-card.is-revealed');
+      if (stuck) {
+        els.tarotCards.querySelectorAll('.tarot-card').forEach((card) => {
+          card.classList.remove('is-drawing');
+          card.classList.add('is-revealed');
+        });
+        showTarotSeed();
+        els.next3.disabled = false;
+        updateDeckActionState();
+      }
+      return;
+    }
     const spread = selectedSpread();
     if (!validateTarotPicks(state.tarot.picks, spread)) {
       els.drawError.textContent = `请先选满 ${SPREADS[spread].length} 张。`;
@@ -920,7 +944,7 @@
         primary: cardPrimary(card, card.upright)
       };
     });
-    await revealTarotCards(true);
+    revealTarotCards(true);
     showTarotSeed();
     els.next3.disabled = false;
     drawingLock = false;
@@ -1050,8 +1074,121 @@
       tensionLine = `张力 · ${reversed.position}的${reversed.name}逆位，力气在那里用反了：${clauses(reversed.primary).slice(1).join('，') || clauses(reversed.primary)[0]}。`;
     }
     const startAt = timeRange(SEAT_DATA.days[state.date].shichen[state.shichen].h).split('–')[0];
-    const actionLine = `出口 · 现在就把手机收进包里，${startAt} 前到${bestDir}区坐下，先做 40 分钟真题。`;
+    const focus = reversed || first;
+    const suitKey = focus.kind === 'minor' && focus.suit ? focus.suit.s : '';
+    const SUIT_ACTION = {
+      权杖: '把资料合上，直接做第一题，做不动再翻书',
+      圣杯: '落座前先静两分钟，把刚才的情绪留在门外',
+      宝剑: '先写三行：要解决什么、卡在哪里、下一步是什么',
+      星币: '先把水杯、计时器摆好，按 40 分钟一段开始'
+    };
+    const lore = loreFor(focus);
+    let action = SUIT_ACTION[suitKey];
+    if (!action && focus.kind === 'major' && lore) action = lore.study;
+    if (!action) action = '先做最小的一步，别先整理东西';
+    if (!focus.upright && lore) {
+      const fix = focus.kind === 'major' ? lore.rev2 : (lore.rank ? lore.rank.rev2 : '');
+      if (fix) action = `${fix.replace(/。$/, '')}；然后${action}`;
+    }
+    action = String(action).replace(/[。；]$/, '');
+    const actionLine = `出口 · 按${focus.position}牌：${action}，${startAt} 前坐到 ${bestDir} 区。`;
     return [firstLine, tensionLine, actionLine].join(' ');
+  }
+
+
+  function dirOfPalace(palace) {
+    return SEAT_DATA.meta.palace_dirs[String(palace)] || '中宫';
+  }
+
+  function renderAnalysis(day, sc, ranked, best) {
+    if (!els.analysisFacts) return;
+
+    const dayStem = String(day.gz || '').slice(0, 1);
+    const facts = [
+      ['局式', `${sc.dun} ${sc.ju} 局`],
+      ['日干支', `${day.gz} 日`],
+      ['时干支', `${sc.gz} 时`],
+      ['值符', `${sc.zf[0]} · 落${dirOfPalace(sc.zf[1])}`],
+      ['值使', `${sc.zs[0]} · 落${dirOfPalace(sc.zs[1])}`],
+      ['日干（你）', `${dayStem} · 落${dirOfPalace(sc.stem[1])}`],
+      ['时干（事）', `${sc.stem[0]} · 落${dirOfPalace(sc.zf[1])}`],
+      ['旬空', (sc.kw || []).map(dirOfPalace).join('、') || '无']
+    ];
+    els.analysisFacts.innerHTML = facts.map(([k, v]) => (
+      `<div class="fact"><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`
+    )).join('');
+
+    els.palaceRows.innerHTML = ranked.map((item, index) => {
+      const info = item.info || {};
+      return `<tr class="${index === 0 ? 'top' : ''}">
+        <th scope="row">${escapeHTML(item.dir)}${index === 0 ? '<span class="rank-tag">推荐</span>' : ''}</th>
+        <td>${escapeHTML(info.door || '—')}</td>
+        <td>${escapeHTML(info.star || '—')}</td>
+        <td class="mono">${escapeHTML(info.sky || '—')}</td>
+        <td>${escapeHTML(info.god || '—')}</td>
+        <td class="num mono">${item.score.toFixed(1)}</td>
+      </tr>`;
+    }).join('');
+
+    const slots = Object.keys(day.shichen).map((name) => {
+      const slot = day.shichen[name];
+      const rank = scoreShichen(slot, day, state.birth, state.sex);
+      return { name, range: timeRange(slot.h), top: rank[0] };
+    }).sort((a, b) => b.top.score - a.top.score);
+
+    const current = slots.find((slot) => slot.name === state.shichen);
+    const shown = slots.slice(0, 3);
+    if (current && !shown.includes(current)) shown.push(current);
+
+    els.slotCompare.innerHTML = shown.map((slot) => {
+      const delta = current ? slot.top.score - current.top.score : 0;
+      const diff = slot.name === state.shichen
+        ? '当前'
+        : (Math.abs(delta) < 0.05
+          ? '与当前持平'
+          : `比当前${delta > 0 ? '高' : '低'} ${Math.abs(delta).toFixed(1)}`);
+      return `<li class="${slot.name === state.shichen ? 'current' : ''}">
+        <span class="slot-name">${escapeHTML(slot.name)}时 <span class="mono">${escapeHTML(slot.range)}</span></span>
+        <span class="slot-dir">${escapeHTML(slot.top.dir)}</span>
+        <span class="mono slot-score">${slot.top.score.toFixed(1)}</span>
+        <span class="slot-diff">${escapeHTML(diff)}</span>
+      </li>`;
+    }).join('');
+
+    const guaNumber = calcGua(state.birth, state.sex);
+    if (guaNumber && els.baziNote) {
+      const gua = GUA[guaNumber];
+      const good = ['生气', '天医', '延年', '伏位'].filter((k) => gua[k]);
+      const hit = good.find((k) => gua[k] === best.dir);
+      els.baziNote.hidden = false;
+      els.baziNote.textContent = `八宅：命卦 ${guaNumber} ${gua.g}卦。四吉方 ${good.map((k) => `${k}${gua[k]}`).join('、')}；推荐区${hit ? `正落在${hit}方，个人吉方与盘面一致。` : '不在四吉方，按盘面分数优先，个人吉方作次要参考。'}`;
+    } else if (els.baziNote) {
+      els.baziNote.hidden = true;
+      els.baziNote.textContent = '';
+    }
+
+    if (els.tarotDetail) {
+      if (!tarotCards.length) {
+        els.tarotDetail.innerHTML = '<li class="empty">这一步跳过了抽牌。</li>';
+      } else {
+        els.tarotDetail.innerHTML = tarotCards.map((card) => {
+          const lore = loreFor(card);
+          const base = card.kind === 'major'
+            ? (card.upright ? card.up : card.rev)
+            : (card.upright ? `${card.rank.stage}。` : `受阻／过度：${card.rank.stage}。`);
+          const extra = card.kind === 'major'
+            ? (lore ? (card.upright ? lore.up2 : lore.rev2) : '')
+            : (lore && lore.rank ? (card.upright ? lore.rank.up2 : lore.rank.rev2) : '');
+          const tip = card.kind === 'minor' && lore && lore.suit ? lore.suit.study : '';
+          const color = window.TAROT_ART ? window.TAROT_ART.colorOf(card) : 'currentColor';
+          return `<li style="--card-color:${color}">
+            <span class="detail-head"><i></i>${escapeHTML(card.position)} · ${escapeHTML(card.name)} · ${card.upright ? '正位' : '逆位'}</span>
+            <span class="detail-body">${escapeHTML(base)}${extra ? ' ' + escapeHTML(extra) : ''}</span>
+            ${tip ? `<span class="detail-tip">${escapeHTML(tip)}</span>` : ''}
+          </li>`;
+        }).join('');
+      }
+    }
   }
 
   function renderResult() {
@@ -1076,7 +1213,8 @@
     if (weakChart) noteParts.unshift('第二高分不高于 0，这盘整体不旺；面朝同区，先求稳定。');
     els.conclusionNote.textContent = noteParts.join(' ');
 
-    els.roomSvgWrap.innerHTML = window.buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
+    els.roomSvgWrap.innerHTML = buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
+    renderAnalysis(day, sc, ranked, best);
 
     const slotRows = Object.entries(day.shichen)
       .map(([shichen]) => slotSummary(shichen))

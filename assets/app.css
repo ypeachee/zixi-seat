@@ -1934,3 +1934,204 @@ body:not([data-step="3"]) .draw-action-bar {
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+/* ---- 盘面解析（v6） ---- */
+.analysis-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.sub-head {
+  margin: 32px 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0 0;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fact dt {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.fact dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.palace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.palace-table th,
+.palace-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.palace-table thead th {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.palace-table tbody th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.palace-table tr.top th,
+.palace-table tr.top td {
+  color: var(--accent);
+}
+
+.palace-table .num {
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.slot-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot-compare li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.slot-compare li.current {
+  color: var(--text);
+}
+
+.slot-compare .slot-dir {
+  color: var(--text);
+}
+
+.slot-compare .slot-score {
+  color: var(--text);
+}
+
+.slot-compare .slot-diff {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.bazi-note {
+  margin: 16px 0 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.tarot-detail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarot-detail li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tarot-detail .detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tarot-detail .detail-head i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--card-color, var(--accent));
+}
+
+.tarot-detail .detail-body {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.tarot-detail .detail-tip {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.tarot-detail .empty {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+@media (max-width: 560px) {
+  .slot-compare li {
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
+}
+
+.sub-hint {
+  margin-left: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.rank-tag {
+  margin-left: 8px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 500;
+  vertical-align: middle;
+}
