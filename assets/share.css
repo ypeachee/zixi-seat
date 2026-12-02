@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Source Han Sans SC";
+  src: url("fonts/noto-sans-sc-subset.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Printable sharing poster using the same Flexoki tokens as the main page. */
 html,
 body.share-page {

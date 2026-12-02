@@ -123,6 +123,7 @@
     scoreBars: document.getElementById('scoreBars'),
     tarotSummaryWrap: document.getElementById('tarotSummaryWrap'),
     tarotSummary: document.getElementById('tarotSummary'),
+    tarotMini: document.getElementById('tarotMini'),
     copyShareButton: document.getElementById('copyShareButton'),
     generateShareButton: document.getElementById('generateShareButton'),
     printButton: document.getElementById('printButton'),
@@ -647,7 +648,7 @@
   function deckCardMarkup(index) {
     return `
       <button class="deck-card" type="button" role="option" data-deck-index="${index}" aria-selected="false" aria-label="第 ${index + 1} 张，未选">
-        <span class="deck-card-face" aria-hidden="true"><span class="deck-card-mark">✦</span></span>
+        <span class="deck-card-face" aria-hidden="true">${window.TAROT_ART ? window.TAROT_ART.back() : ''}</span>
         <span class="deck-pick-badge" aria-hidden="true" hidden></span>
       </button>
     `;
@@ -713,27 +714,60 @@
     updateDeckActionState();
   }
 
+  function loreFor(card) {
+    const lore = window.TAROT_LORE || { majors: [], ranks: [], suits: {} };
+    if (card.kind === 'major') {
+      return lore.majors[card.index] || null;
+    }
+    return {
+      rank: lore.ranks[(card.rank ? card.rank.i : 1) - 1] || null,
+      suit: lore.suits[card.suit ? card.suit.s : ""] || null
+    };
+  }
+
   function cardMarkup(card) {
     const orientation = card.upright ? '正位' : '逆位';
-    const meaning = card.kind === 'major'
+    const base = card.kind === 'major'
       ? (card.upright ? card.up : card.rev)
-      : minorMeaning(card, card.upright);
-    const note = card.upright
-      ? '把这张牌当成一个检查点：先做一个小动作，再看实际反馈。'
-      : '先处理卡住的那一步，减少一个干扰，再继续推进。';
+      : (card.upright
+        ? `${card.rank.stage}。`
+        : `受阻／过度：${card.rank.stage}。`);
+    const lore = loreFor(card);
+    let kw = '';
+    let extra = '';
+    let study = '';
+    if (card.kind === 'major' && lore) {
+      kw = lore.kw;
+      extra = card.upright ? lore.up2 : lore.rev2;
+      study = lore.study;
+    } else if (lore && lore.rank) {
+      kw = `${card.suit ? card.suit.s : ''} · ${lore.rank.kw}`;
+      extra = card.upright ? lore.rank.up2 : lore.rank.rev2;
+      study = card.kind === 'minor' && lore.suit ? lore.suit.study : '';
+    }
+    const art = window.TAROT_ART
+      ? window.TAROT_ART.face({
+        kind: card.kind,
+        suit: card.suit ? card.suit.s : '',
+        index: card.index,
+        rank: card.rank ? card.rank.i : 0
+      })
+      : '';
     return `
-      <article class="tarot-card">
+      <article class="tarot-card" style="--card-color:${window.TAROT_ART ? window.TAROT_ART.colorOf(card) : 'currentColor'}">
         <div class="tarot-card-inner">
-          <div class="tarot-face tarot-back"><span>留白</span></div>
+          <div class="tarot-face tarot-back">${window.TAROT_ART ? window.TAROT_ART.back() : ''}</div>
           <div class="tarot-face tarot-front">
+            <div class="tarot-art">${art}</div>
             <p class="tarot-position">${escapeHTML(card.position)}</p>
             <div class="tarot-name-row">
               <h4 class="tarot-name">${escapeHTML(card.name)}</h4>
               ${card.kind === 'major' ? '<span class="tarot-tag">大</span>' : ''}
+              <span class="tarot-orientation ${card.upright ? '' : 'reverse'}">${orientation}</span>
             </div>
-            <span class="tarot-orientation ${card.upright ? '' : 'reverse'}">${orientation}</span>
-            <p class="tarot-meaning">${escapeHTML(meaning)}</p>
-            <p class="tarot-note">${escapeHTML(note)}</p>
+            ${kw ? `<p class="tarot-kw">${escapeHTML(kw)}</p>` : ''}
+            <p class="tarot-meaning">${escapeHTML(base)}${extra ? '　' + escapeHTML(extra) : ''}</p>
+            ${study ? `<p class="tarot-study">自习落点：${escapeHTML(study)}</p>` : ''}
           </div>
         </div>
       </article>
@@ -769,6 +803,7 @@
 
   async function revealTarotCards(animate) {
     els.tarotCards.dataset.count = String(tarotCards.length);
+    els.tarotCards.style.setProperty('--tarot-cols', String(Math.min(3, Math.max(1, tarotCards.length))));
     els.tarotCards.innerHTML = tarotCards.map((card) => cardMarkup(card)).join('');
     const cards = Array.from(els.tarotCards.querySelectorAll('.tarot-card'));
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1059,6 +1094,13 @@
     if (!state.tarot.skip && tarotCards.length) {
       els.tarotSummaryWrap.hidden = false;
       els.tarotSummary.textContent = buildTarotSummary(tarotCards, best.dir);
+      if (els.tarotMini && window.TAROT_ART) {
+        els.tarotMini.hidden = false;
+        els.tarotMini.innerHTML = tarotCards.map((card) => {
+          const color = window.TAROT_ART.colorOf(card);
+          return `<span class="tarot-chip"><i style="background:${color}"></i>${escapeHTML(card.position)} · ${escapeHTML(card.name)}</span>`;
+        }).join('');
+      }
     } else {
       els.tarotSummaryWrap.hidden = true;
       els.tarotSummary.textContent = '';

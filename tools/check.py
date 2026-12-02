@@ -97,7 +97,8 @@ def check_forbidden_resources() -> None:
                 "",
                 text,
             )
-            text = text.replace("http://www.w3.org/2000/svg", "")
+        # 内联 SVG 的 XML 命名空间不是网络请求，任何 JS 里都允许
+        text = text.replace("http://www.w3.org/2000/svg", "")
         for token in banned:
             if token in text:
                 violations.append(f"{path.relative_to(ROOT)}: {token}")
