@@ -235,12 +235,12 @@
           </div>
         </div>
 
-        <p id="step1Hint" class="soft-hint" aria-live="polite"></p>
+        <p id="step1Hint" class="soft-hint" aria-live="polite">数据加载中…</p>
         <p id="step1Error" class="inline-error" role="status" aria-live="polite"></p>
 
         <div class="step-actions">
           <span></span>
-          <button id="next1" class="button primary" type="button">下一步</button>
+          <button id="next1" class="button primary" type="button" disabled>下一步</button>
         </div>
       </section>
 
@@ -449,14 +449,14 @@
   </div>
 
   <noscript><p class="noscript">这个页面需要启用 JavaScript 才能完成选择。</p></noscript>
-  <script src="data/cities.js"></script>
-  <script src="data/seat.js"></script>
-  <script src="data/tarot.js"></script>
-  <script src="data/tarot-lore.js"></script>
-  <script src="assets/tarot-art.js"></script>
-  <script src="data/qr.js"></script>
-  <script src="assets/room.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="data/cities.js" defer></script>
+  <script src="data/seat.js" defer></script>
+  <script src="data/tarot.js" defer></script>
+  <script src="data/tarot-lore.js" defer></script>
+  <script src="assets/tarot-art.js" defer></script>
+  <script src="data/qr.js" defer></script>
+  <script src="assets/room.js" defer></script>
+  <script src="assets/app.js" defer></script>
 </body>
 </html>
 

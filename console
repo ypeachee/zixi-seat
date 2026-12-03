@@ -1,0 +1,56 @@
+﻿# UI-M4 SPEC锛氬垎浜〉涓ょ増锛?:16 涓?1200脳630锛?
+> 鐩殑锛氬悓涓€浠界粨鏋滃鍑轰袱绉嶇増寮?鈥斺€?绔栫増鍙戞湅鍙嬪湀/灏忕孩涔︼紝妯増鍋氱兢棰勮涓?OG 鍗°€?
+## 0. 鍏佽鏀瑰姩鐨勬枃浠?
+- 鉁?`share.html`
+- 鉁?`assets/share.css`
+- 鉁?`assets/share.js`锛堝彧璁告敼娓叉煋涓庣増寮忓垏鎹紝涓嶈鏀?hash 瑙ｆ瀽銆佽瘎鍒嗚皟鐢ㄣ€乣scoreShichen` 鐢ㄦ硶锛?- 鉁?`assets/app.css`锛堝彧鍏佽鏂板鍒嗕韩椤靛叡鐢ㄧ殑 `.compass-*` / `.dial-*` 瑕嗙洊锛屼笉璁告敼涓荤珯鏍峰紡锛?- 鉁?`tools/check.py`銆乣tools/design_check.py`锛氬彧璁告墿鐧藉悕鍗曚笌鏂板妫€鏌?- 鉂?涓嶈鏀癸細`data/**`銆乣assets/app.js`銆乣assets/room.js`銆乣index.html`銆乣assets/tarot-art.js`
+
+## 1. 涓ょ鐗堝紡
+
+`#sharePoster` 澧炲姞灞炴€?`data-format="story"`锛堥粯璁わ級鎴?`data-format="landscape"`銆?
+| 鐗堝紡 | 璁捐灏哄 | 鐢ㄩ€?|
+|---|---|---|
+| `story` | **1080 脳 1920** | 鏈嬪弸鍦?/ 灏忕孩涔?/ 绔栧睆杞彂 |
+| `landscape` | **1200 脳 630** | 缇ゅ崱鐗囬瑙?/ OG 鍥?|
+
+宸ュ叿鏍忓姞涓€缁勫垎娈垫帶浠讹紙`.format-switch`锛夛細`9:16` / `1200脳630`锛岄粯璁ゆ寜绐楀彛鍒ゆ柇鈥斺€擿innerWidth < 768` 鐢?story锛屽惁鍒?landscape锛涚敤鎴风偣閫夊悗鍐欏叆 `location.hash` 涔嬪鐨?*涓嶆寔涔呭寲**鐘舵€侊紙鍒锋柊鍥為粯璁わ級銆?
+## 2. 缂╂斁閫傞厤
+
+娴锋姤鏄浐瀹氳璁″昂瀵革紝鐢?transform 閫傞厤瑙嗗彛锛?
+- 澶栧眰 `.poster-stage` 鎾戞弧鍙敤瀹藉害锛?- `--fit = min(1, stageWidth / designWidth)`锛屾捣鎶?`transform: scale(var(--fit))`锛宍transform-origin: top left`锛?- `.poster-stage` 鐨勯珮搴﹁涓?`designHeight * fit`锛岄伩鍏嶅嚭鐜板ぇ鐗囩┖鐧斤紱
+- `window.resize` 鏃堕噸绠楋紙鐢?`requestAnimationFrame` 鑺傛祦锛夈€?
+## 3. 鐗堥潰缁撴瀯
+
+### story锛?080脳1920锛屽唴杈硅窛 72锛?
+1. 椤堕儴锛氬搧鐗岃 `鑷範閫変綅`锛圙eist Mono锛?0px锛屽瓧璺?.18em锛? 缁嗗垎闅旂嚎
+2. 鑷範瀹ゅ悕锛?8px锛? 鏃ユ湡/鏃舵锛?2px锛宍--text-2`锛?3. **缁撹**锛歚鍧?涓滃寳 鍖?路 闈㈡湞 鍖梎锛?6px锛屾柟浣嶈瘝 `--accent`
+4. 鍓锛歚鍏ㄥぉ涓綅 +2.0`锛?4px 绛夊锛?5. **缃楃洏**锛堢敤 `window.buildCompassResult()`锛屽 640锛屽眳涓級鈥斺€旀浛鎹㈢幇鏈夈€屾埧闂翠節瀹€嶉噷鐨?`buildRoomSvg` 璋冪敤
+6. 涓夋潯琛屽姩寤鸿锛堟瘡鏉?28px锛岃楂?1.5锛岄噾鑹插簭鍙凤紝`text-wrap: pretty` 闃插瀛楋級
+7. 搴曢儴锛氬乏銆屾湰椤电敱娴忚鍣ㄦ湰鍦扮敓鎴愩€? 鍏嶈矗锛涘彸浜岀淮鐮?**220px** + `鎵爜鑷繁娴嬩竴娆 + 鍩熷悕锛?4px锛?
+### landscape锛?200脳630锛屽唴杈硅窛 48锛?
+涓ゅ垪锛宍1fr 460px`锛?
+- 宸﹀垪锛氬搧鐗岃 鈫?鑷範瀹ゅ悕/鏃ユ湡 鈫?缁撹 **64px** 鈫?涓綅鍒?鈫?涓夋潯寤鸿锛?8px锛?- 鍙冲垪锛氱綏鐩樺 420 鈫?涓嬫柟浜岀淮鐮?**150px** + 鍩熷悕
+- 搴曢儴涓€琛屽厤璐ｏ紙12px锛?
+## 4. 浜岀淮鐮?
+- 涓ょ増閮藉繀椤绘湁锛屼笖閮借兘鎵嚭 `window.SITE_URL`锛堝綋鍓嶄负 `https://chooseseat.netlify.app/`锛?- 浜岀淮鐮佸鍣ㄥ昂瀵哥敱鐗堝紡鍐冲畾锛坰tory 220銆乴andscape 150锛夛紝SVG 鐢?`width:100%`
+- 涓嶅姞銆屾壂鐮併€嶄互澶栫殑瑁呴グ
+
+## 5. 鎵撳嵃
+
+- `@media print`锛氶殣钘?`.share-toolbar`銆乣.no-print`锛涙捣鎶ユ寜 100% 缂╂斁锛坄--fit:1`锛夈€佹棤杈硅窛
+- story 鎵撳嵃涓?A4 绔栫増涓€椤碉紱landscape 鎵撳嵃涓?A4 妯増涓€椤碉紙`@page { size: A4 landscape }` 浠呬綔鐢ㄤ簬 landscape锛?
+## 6. 鏄庣‘涓嶈
+
+- 娓愬彉閾哄簳銆佺幓鐠冩嫙鎬併€佸彂鍏?- 鍦ㄥ垎浜〉寮曞叆鏂扮殑澶栭儴璇锋眰鎴栧瓧浣?- 鏀瑰姩 hash 鏁版嵁缁撴瀯锛堟棫閾炬帴蹇呴』缁х画鑳芥墦寮€锛?- 涓ょ増鍐呭涓嶄竴鑷达紙缁撹銆佸垎鏁般€佸缓璁繀椤诲悓婧愶級
+
+## 7. 楠屾敹锛堝啓杩?`UI-M4-NOTES.md`锛?
+1. `python tools/check.py` 鈫?`DONE 0`锛沗python tools/design_check.py` 鈫?`DONE 0`
+2. 娴忚鍣ㄥ疄娴嬶細
+   - `#sharePoster` 鍦?story 涓?`offsetWidth=1080`銆乣offsetHeight=1920`锛沴andscape 涓?`1200脳630`
+   - 1280 瑙嗗彛涓?`--fit` 鐢熸晥锛宍stage` 楂樺害 = `designHeight 脳 fit`锛埪?px锛?   - 涓ょ鐗堝紡鐨勪簩缁寸爜閮借兘瑙ｇ爜鍑?`window.SITE_URL`
+   - 涓ょ鐗堝紡涓嬬粨璁恒€佷腑浣嶅垎銆佷笁鏉″缓璁枃瀛楀畬鍏ㄤ竴鑷达紙閫愬瓧姣斿锛?   - 390 瑙嗗彛涓?`scrollWidth === innerWidth`
+3. 鎴浘锛歴tory锛堟暣椤碉級銆乴andscape锛堟暣椤碉級
+
+## 8. 闃舵杈圭晫
+
+涓荤珯锛坄index.html`锛変笉鍔紱M5 鎵撶（鏃跺啀缁熶竴澶勭悊鎵撳嵃鏍峰紡缁嗚妭銆?

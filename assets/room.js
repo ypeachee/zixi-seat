@@ -344,7 +344,7 @@
         ${centerCell}
         <circle class="compass-center-disc" cx="160" cy="160" r="4"></circle>
       </svg>
-      <p class="compass-caption">金色格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上</p>
+      <p class="compass-caption">高亮格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上</p>
     `;
   }
 

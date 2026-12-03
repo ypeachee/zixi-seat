@@ -205,6 +205,27 @@ def check_share_poster_contract() -> None:
 
     report(not problems, "8. share poster follows the M4 visual contract", "; ".join(problems))
 
+
+def check_m5_accessibility_contract() -> None:
+    app_css = read(ASSETS / "app.css")
+    share_css = read(ASSETS / "share.css")
+    problems = []
+
+    required = (
+        (app_css, ".button {\n  display: inline-flex;\n  min-height: 44px;", "button target"),
+        (app_css, ".segmented span {\n  display: flex;\n  min-height: 44px;", "segmented target"),
+        (app_css, ".choice-chip,\n.win-choice,\n.window-clear {\n  min-height: 44px;", "chip target"),
+        (app_css, "summary {\n  min-height: 44px;", "summary target"),
+        (share_css, ".format-switch-button {\n  min-height: 44px;", "format target"),
+        (app_css, "outline: 2px solid var(--accent);\n  outline-offset: 2px;", "focus ring"),
+        (app_css, "animation: none !important;", "reduced motion"),
+    )
+    for text, needle, label in required:
+        if needle not in text:
+            problems.append(f"missing {label}")
+    report(not problems, "9. M5 interaction and accessibility contract", "; ".join(problems))
+
+
 def main() -> int:
     check_decorative_effects()
     check_legacy_gold()
@@ -214,6 +235,7 @@ def main() -> int:
     check_fonts_and_external_links()
     check_radius_tokens()
     check_share_poster_contract()
+    check_m5_accessibility_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 

@@ -536,6 +536,71 @@ def check_share_single_source() -> None:
         problems.append("share poster still renders the room grid")
     report(not problems, "14. legacy hash links and single-source poster content", "; ".join(problems))
 
+
+def check_m5_polish_contract() -> None:
+    index = read_text(INDEX)
+    share = read_text(SHARE)
+    app = read_text(ASSETS / "app.js")
+    share_js = read_text(ASSETS / "share.js")
+    css = read_text(ASSETS / "app.css")
+    share_css = read_text(ASSETS / "share.css")
+    problems = []
+
+    expected_scripts = {
+        "index": [
+            "data/cities.js", "data/seat.js", "data/tarot.js", "data/tarot-lore.js",
+            "assets/tarot-art.js", "data/qr.js", "assets/room.js", "assets/app.js",
+        ],
+        "share": [
+            "data/seat.js", "data/tarot.js", "data/tarot-lore.js",
+            "assets/tarot-art.js", "data/qr.js", "assets/room.js", "assets/share.js",
+        ],
+    }
+    for label, html in (("index", index), ("share", share)):
+        if not re.search(r'<html\b[^>]*\blang=["\']zh-CN["\']', html, flags=re.IGNORECASE):
+            problems.append(f"{label}.html lang is not zh-CN")
+        tags = re.findall(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", html, flags=re.IGNORECASE)
+        if tags != expected_scripts[label]:
+            problems.append(f"{label}.html script order changed: {tags}")
+        for tag in re.findall(r"<script\b[^>]*\bsrc\s*=.*?>", html, flags=re.IGNORECASE):
+            if not re.search(r"\bdefer\b", tag, flags=re.IGNORECASE):
+                problems.append(f"{label}.html non-deferred script: {tag}")
+
+    if 'id="next1"' not in index or not re.search(r'<button\b[^>]*id="next1"[^>]*\bdisabled\b', index):
+        problems.append("next1 is not initially disabled")
+    if '数据加载中…' not in index:
+        problems.append("loading hint missing")
+    if '数据覆盖 ${SEAT_DATA.meta.start} ~ ${SEAT_DATA.meta.end}' not in app:
+        problems.append("date range empty-state message missing")
+
+    if 'id="shareError"' not in share or '返回首页' not in share:
+        problems.append("share error state or return action missing")
+    if '链接已损坏或数据不完整' not in share:
+        problems.append("share error copy missing")
+    if 'return null;' not in share_js or 'showShareError(' not in share_js:
+        problems.append("share hash failure is not surfaced")
+
+    required_css = (
+        'scroll-snap-type: x proximity;',
+        'scroll-snap-align: start;',
+        'touch-action: pan-x;',
+        'overscroll-behavior-x: contain;',
+        'scrollbar-width: none;',
+        '@page {',
+        'size: A4 portrait;',
+        'margin: 12mm;',
+    )
+    for token in required_css:
+        if token not in css:
+            problems.append(f"app.css missing {token}")
+    if '@media (hover: none)' not in css:
+        problems.append("touch scrollbar override missing")
+    if 'min-height: 44px;' not in share_css:
+        problems.append("share controls do not declare a 44px target")
+
+    report(not problems, "15. M5 loading, print, mobile, and error-state contract", "; ".join(problems))
+
+
 def main() -> int:
     check_local_references()
     check_forbidden_resources()
@@ -550,6 +615,7 @@ def main() -> int:
     check_tarot_picks_state()
     check_share_two_formats()
     check_share_single_source()
+    check_m5_polish_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 

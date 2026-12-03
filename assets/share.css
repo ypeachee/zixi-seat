@@ -41,7 +41,7 @@ body.share-page {
 }
 
 .format-switch-button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
@@ -60,6 +60,31 @@ body.share-page {
 .format-switch-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.format-switch-button:disabled {
+  opacity: 0.44;
+  cursor: wait;
+}
+
+.share-error {
+  width: min(calc(100% - 32px), 640px);
+  margin: 80px auto;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  text-align: center;
+}
+
+.share-error h1 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.share-error p {
+  margin-bottom: 24px;
+  color: var(--text-2);
 }
 
 .poster-stage {

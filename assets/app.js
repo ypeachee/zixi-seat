@@ -9,7 +9,10 @@
     const message = document.createElement('p');
     message.className = 'inline-error';
     message.textContent = '数据文件未能加载，请检查 data 目录。';
-    document.querySelector('main').prepend(message);
+    const step1Hint = document.getElementById('step1Hint');
+    if (step1Hint) step1Hint.textContent = '数据加载失败，请刷新重试。';
+    const main = document.querySelector('main');
+    if (main) main.prepend(message);
     return;
   }
 
@@ -311,8 +314,8 @@
     els.next2.disabled = !dateValid || !timeValid;
     if (showError !== false) {
       const issues = [];
-      if (!dateValid) issues.push('请选择数据范围内的日期');
-      if (!timeValid) issues.push('请选择一个时段');
+      if (!dateValid) issues.push(`数据覆盖 ${SEAT_DATA.meta.start} ~ ${SEAT_DATA.meta.end}`);
+      if (!timeValid && dateValid) issues.push('请选择一个时段');
       els.step2Error.textContent = issues.length ? `${issues.join('；')}。` : '';
     }
     return dateValid && timeValid;
@@ -1883,6 +1886,7 @@
     els.dateInput.min = SEAT_DATA.meta.start;
     els.dateInput.max = SEAT_DATA.meta.end;
     applyStateToUI();
+    if (els.step1Hint.textContent === '数据加载中…') els.step1Hint.textContent = '';
     bindEvents();
     initCompassMotion();
     if (!restoreFromHash()) {

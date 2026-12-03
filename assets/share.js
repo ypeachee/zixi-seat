@@ -3,6 +3,19 @@
 
   const SEAT_DATA = window.SEAT_DATA;
   const TAROT_DATA = window.TAROT;
+  if (!SEAT_DATA || !TAROT_DATA) {
+    const toolbar = document.getElementById('shareToolbar');
+    const stage = document.getElementById('posterStage');
+    const error = document.getElementById('shareError');
+    const errorText = error && error.querySelector('p');
+    if (toolbar) toolbar.hidden = true;
+    if (stage) stage.hidden = true;
+    const poster = document.getElementById('sharePoster');
+    if (poster) poster.hidden = true;
+    if (errorText) errorText.textContent = '数据加载失败，请刷新重试。';
+    if (error) error.hidden = false;
+    return;
+  }
   const DIRS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
   const DIR_INDEX = Object.fromEntries(DIRS.map((dir, index) => [dir, index]));
   const BEARING = { 北: 0, 东北: 45, 东: 90, 东南: 135, 南: 180, 西南: 225, 西: 270, 西北: 315 };
@@ -54,6 +67,9 @@
   };
 
   const els = {
+    shareToolbar: document.getElementById('shareToolbar'),
+    shareError: document.getElementById('shareError'),
+    shareErrorText: document.querySelector('#shareError p'),
     posterStage: document.getElementById('posterStage'),
     sharePoster: document.getElementById('sharePoster'),
     shareCompass: document.getElementById('shareCompass'),
@@ -112,8 +128,10 @@
     if (!location.hash.startsWith('#s=')) return state;
     try {
       const parsed = JSON.parse(base64UrlDecode(location.hash.slice(3)));
-      if (!parsed || typeof parsed !== 'object') return state;
-      const room = parsed.room && typeof parsed.room === 'object' ? parsed.room : {};
+      if (!parsed || typeof parsed !== 'object' || !parsed.room || typeof parsed.room !== 'object') {
+        throw new Error('invalid share state');
+      }
+      const room = parsed.room;
       const rawWins = Array.isArray(room.wins)
         ? room.wins
         : (DIRS.includes(room.win) ? [room.win] : []);
@@ -122,14 +140,16 @@
         name: String(room.name || '').slice(0, 20),
         city: String(room.city || ''),
         lon: Number.isFinite(lon) && lon >= -180 && lon <= 180 ? lon : null,
-        door: DIRS.includes(room.door) ? room.door : '北',
+        door: DIRS.includes(room.door) ? room.door : '',
         wins: DIRS.filter((dir) => rawWins.includes(dir)),
         type: ROOM_TYPES.includes(room.type) ? room.type : 'small',
         needs: Array.isArray(room.needs) ? room.needs.filter((need) => typeof need === 'string') : []
       };
-      if (SEAT_DATA.days[parsed.date]) state.date = parsed.date;
-      const day = SEAT_DATA.days[state.date];
-      if (day && day.shichen[parsed.shichen]) state.shichen = parsed.shichen;
+      if (!state.room.door || !SEAT_DATA.days[parsed.date]) throw new Error('incomplete share state');
+      const day = SEAT_DATA.days[parsed.date];
+      if (!day.shichen[parsed.shichen]) throw new Error('incomplete share state');
+      state.date = parsed.date;
+      state.shichen = parsed.shichen;
       state.birth = ['male', 'female'].includes(parsed.sex) ? String(parsed.birth || '').slice(0, 4) : '';
       state.sex = ['male', 'female'].includes(parsed.sex) ? parsed.sex : '';
       const tarot = parsed.tarot && typeof parsed.tarot === 'object' ? parsed.tarot : {};
@@ -142,9 +162,17 @@
       };
       if (!state.tarot.skip && state.tarot.seed === null) state.tarot.skip = true;
     } catch (error) {
-      return defaultState();
+      return null;
     }
     return state;
+  }
+
+  function showShareError(message) {
+    if (els.shareToolbar) els.shareToolbar.hidden = true;
+    if (els.posterStage) els.posterStage.hidden = true;
+    if (els.sharePoster) els.sharePoster.hidden = true;
+    if (els.shareErrorText) els.shareErrorText.textContent = message;
+    if (els.shareError) els.shareError.hidden = false;
   }
 
   function parseDirection(value) {
@@ -375,16 +403,16 @@
   }
 
   function render() {
-    if (!SEAT_DATA || !TAROT_DATA) {
-      els.posterConclusion.textContent = '数据文件未能加载';
-      return;
-    }
     const state = parseHashState();
-    const day = SEAT_DATA.days[state.date] || SEAT_DATA.days[nearestDataDate()];
+    if (!state) {
+      showShareError('链接已损坏或数据不完整，打开首页重新测一次。');
+      return false;
+    }
+    const day = SEAT_DATA.days[state.date];
     const sc = day && day.shichen[state.shichen];
-    if (!day || !sc) {
-      els.posterConclusion.textContent = '暂时没有可分享的盘面';
-      return;
+    if (!day || !sc || typeof window.buildCompassResult !== 'function') {
+      showShareError('链接已损坏或数据不完整，打开首页重新测一次。');
+      return false;
     }
 
     const ranked = scoreShichen(sc, day, state.birth, state.sex);
@@ -419,6 +447,7 @@
       els.siteQr.textContent = '二维码未加载';
     }
     els.siteUrl.textContent = window.SITE_URL || '';
+    return true;
   }
 
   function defaultPosterFormat() {
@@ -455,11 +484,13 @@
   }
 
   function initialize() {
-    render();
+    if (!render()) return;
     selectPosterFormat(defaultPosterFormat());
     els.formatButtons.forEach((button) => {
+      button.disabled = false;
       button.addEventListener('click', () => selectPosterFormat(button.dataset.formatTarget));
     });
+    els.printShare.disabled = false;
     els.printShare.addEventListener('click', () => window.print());
     window.addEventListener('resize', scheduleStageFit, { passive: true });
   }

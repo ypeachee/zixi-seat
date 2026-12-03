@@ -11,13 +11,19 @@
   <link rel="stylesheet" href="assets/share.css">
 </head>
 <body class="share-page">
-  <div class="share-toolbar no-print">
+  <div id="shareToolbar" class="share-toolbar no-print">
     <div class="format-switch" role="group" aria-label="海报版式">
-      <button id="formatStory" class="format-switch-button" type="button" data-format-target="story" aria-pressed="true">9:16</button>
-      <button id="formatLandscape" class="format-switch-button" type="button" data-format-target="landscape" aria-pressed="false">1200×630</button>
+      <button id="formatStory" class="format-switch-button" type="button" disabled data-format-target="story" aria-pressed="true">9:16</button>
+      <button id="formatLandscape" class="format-switch-button" type="button" disabled data-format-target="landscape" aria-pressed="false">1200×630</button>
     </div>
-    <button id="printShare" class="button primary" type="button">打印 / 存 PDF</button>
+    <button id="printShare" class="button primary" type="button" disabled>打印 / 存 PDF</button>
   </div>
+
+  <section id="shareError" class="share-error" role="alert" hidden>
+    <h1>分享链接不可用</h1>
+    <p>链接已损坏或数据不完整，打开首页重新测一次。</p>
+    <a class="button primary" href="index.html">返回首页</a>
+  </section>
 
   <div id="posterStage" class="poster-stage" data-format="story">
     <main id="sharePoster" class="share-poster" data-format="story" aria-labelledby="shareSiteTitle">
@@ -55,12 +61,12 @@
   </div>
 
   <noscript><p class="noscript no-print">这个页面需要启用 JavaScript 才能生成分享海报。</p></noscript>
-  <script src="data/seat.js"></script>
-  <script src="data/tarot.js"></script>
-  <script src="data/tarot-lore.js"></script>
-  <script src="assets/tarot-art.js"></script>
-  <script src="data/qr.js"></script>
-  <script src="assets/room.js"></script>
-  <script src="assets/share.js"></script>
+  <script src="data/seat.js" defer></script>
+  <script src="data/tarot.js" defer></script>
+  <script src="data/tarot-lore.js" defer></script>
+  <script src="assets/tarot-art.js" defer></script>
+  <script src="data/qr.js" defer></script>
+  <script src="assets/room.js" defer></script>
+  <script src="assets/share.js" defer></script>
 </body>
 </html>
