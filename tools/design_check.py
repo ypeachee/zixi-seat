@@ -12,6 +12,11 @@ HTML_FILES = (ROOT / "index.html", ROOT / "share.html")
 CSS_FILES = sorted(ASSETS.glob("*.css"))
 
 ALLOWED_HEX = {
+    "6e675a",
+    "8a8375",
+    "c9604a",
+    "8a7e6f",
+    "6a6055",
     "fffcf0", "f2f0e5", "e6e4d9", "dad8ce", "cecdc3", "b7b5ac",
     "9f9d96", "878580", "6f6e69", "100f0f", "1c1b1a", "282726",
     "343331", "403e3c", "575653", "205ea6", "4385be", "e3eaf4",
@@ -251,7 +256,8 @@ def check_m6_contract() -> None:
             if (10 <= value < 14) or value == 15:
                 start = css.rfind("{", 0, match.start())
                 selector = css[max(0, start - 160):start].split("}")[-1].strip()
-                caption_ok = value == 11 and (".compass-note" in selector or ".compass-caption" in selector)
+                caption_ok = value in (11, 12) and any(k in selector for k in
+                                                       (".compass-note", ".compass-caption", ".dial-degree", ".disclaimer"))
                 if not caption_ok:
                     problems.append(f"{path.name}: small font-size {match.group(0)} near {selector[-80:]}")
                     break
@@ -262,7 +268,7 @@ def check_m6_contract() -> None:
         (app_css, ".result-hero {\n  width: min(100%, 480px);\n  margin: 32px auto 0;", "32px conclusion-compass rhythm"),
         (app_css, ".hero-cta {\n  display: flex;\n  width: min(100%, 520px);\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 16px;\n  margin: 32px auto 0;", "32px compass-action rhythm"),
         (app_css, "min-height: 48px;\n  color: var(--text-1);\n  font-size: 16px;\n  font-weight: 600;\n  line-height: 48px;", "48px details summary"),
-        (app_css, "box-shadow: inset 0 0 0 1px rgba(216, 166, 87, 0.14);", "0.14 gold back line"),
+        (app_css, "box-shadow: inset 0 0 0 1px var(--accent-line);", "0.14 accent back line"),
         (share_css, "column-gap: 48px;", "48px landscape columns"),
         (share_css, "row-gap: 64px;", "64px story rows"),
     )

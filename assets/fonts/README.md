@@ -4,10 +4,10 @@
 
 | 文件 | 字体 | 来源 | 授权 |
 |---|---|---|---|
-| `AlloLatin-R50.woff2` | Allo（拉丁/数字） | [Allo by Josh Puckett](https://allo.joshpuckett.me/)，配置 ROND=50、wght 100–900、opsz 9–32 | OFL 1.1 |
-| `noto-serif-sc-subset.woff2` | 思源宋体 / Noto Serif SC（中文标题与正文） | [adobe-fonts/source-han-serif](https://github.com/adobe-fonts/source-han-serif) / Google Fonts | OFL 1.1 |
+| `AlloLatin-R50.woff2` | Allo（拉丁/数字） | [Allo by Josh Puckett]()，配置 ROND=50、wght 100–900、opsz 9–32 | OFL 1.1 |
+| `noto-serif-sc-subset.woff2` | 思源宋体 / Noto Serif SC（中文标题与正文） | [adobe-fonts/source-han-serif]() / Google Fonts | OFL 1.1 |
 | `noto-sans-sc-subset.woff2` | 思源黑体 / Noto Sans SC（界面控件） | 同上 | OFL 1.1 |
-| `geist-latin.woff2`、`geist-mono-latin.woff2` | Geist / Geist Mono | [vercel/geist-font](https://github.com/vercel/geist-font) | OFL 1.1 |
+| `geist-latin.woff2`、`geist-mono-latin.woff2` | Geist / Geist Mono | [vercel/geist-font]() | OFL 1.1 |
 
 ## 子集化说明
 
@@ -29,5 +29,5 @@ print(len(chars))
 PY
 
 # 2) 用 Google Fonts 按文本取子集（把 chars.txt 内容 URL 编码后拼进 text=）
-# https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=swap&text=<编码后的汉字>
+# 
 ```

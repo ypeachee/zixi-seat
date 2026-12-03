@@ -35,7 +35,7 @@
   font-display: swap;
 }
 
-/* ==== Allo（OFL，Josh Puckett）—— 依据 https://allo.joshpuckett.me/configure/15aiOaWEqvnTld1loKXvxZiq
+/* ==== Allo（OFL，Josh Puckett）—— 依据 
    已按配置实例化：ROND 固定 50（圆度轴）、保留 wght 100–900 与 opsz 9–32 两个可变轴、
    样式集 ss01–ss05 全开、tnum 等宽数字；拉丁子集 181 KB（原始 925 KB）
    注意：Allo 只含拉丁与部分欧洲语言，没有中文字形；中文仍由思源黑体/微软雅黑渲染。 */
@@ -69,16 +69,16 @@
   --line-strong: var(--border-strong);
   --text: var(--text-1);
   --accent-weak: rgba(216, 166, 87, 0.08);
-  --gold-line: rgba(216, 166, 87, 0.14);
-  --gold-flash: rgba(216, 166, 87, 0.28);
-  --gold-rule: rgba(216, 166, 87, 0.48);
-  --gold-wash: rgba(216, 166, 87, 0.16);
+  --accent-line: rgba(216, 166, 87, 0.14);
+  --accent-flash: rgba(216, 166, 87, 0.28);
+  --accent-rule: rgba(216, 166, 87, 0.48);
+  --accent-wash: rgba(216, 166, 87, 0.16);
   --edge-hi: rgba(255, 255, 255, 0.14);
   --edge-lo: rgba(0, 0, 0, 0.5);
   --specular: rgba(255, 255, 255, 0.1);
   --mask-ink: #000;
-  --qr-paper: #FFFFFF;
-  --qr-ink: #000000;
+  --qr-paper: #FFFFFF; /* allow-pure */
+  --qr-ink: #000000; /* allow-pure */
   --reading: var(--bg-card);
   --accent-ink: var(--on-accent);
   --font-sans: "Allo", "Geist", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -2833,7 +2833,7 @@ summary {
 .deck-card-face {
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--gold-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
 .deck-card:hover:not(:disabled) .deck-card-face {
@@ -2860,7 +2860,7 @@ summary {
 
 .deck-card.is-flash .deck-card-face {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--gold-flash);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--accent-flash);
 }
 
 .deck-pick-badge {
@@ -2902,7 +2902,7 @@ summary {
 .tarot-back-rule {
   width: 24px;
   height: 1px;
-  background: var(--gold-rule);
+  background: var(--accent-rule);
 }
 
 .tarot-back-diamond {
@@ -2917,7 +2917,7 @@ summary {
   justify-content: center;
   background: var(--bg-card);
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--gold-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
 .tarot-face {
@@ -3148,7 +3148,7 @@ body[data-step="4"] .page-shell {
 }
 
 .compass-cell--best rect {
-  fill: var(--gold-wash);
+  fill: var(--accent-wash);
   stroke: var(--accent);
 }
 
@@ -3543,7 +3543,7 @@ body[data-step="4"] .page-shell {
 .dial-degree {
   fill: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-anchor: middle;
   dominant-baseline: middle;
   opacity: 0.75;
@@ -3557,8 +3557,8 @@ body[data-step="4"] .page-shell {
 
 .compass-caption {
   margin: 12px 0 0;
-  color: var(--text-2);
-  font-size: 12px;
+  color: var(--text-3);
+  font-size: 11px;
   line-height: 1.6;
   text-align: center;
 }
@@ -3617,10 +3617,10 @@ body[data-step="4"] .page-shell {
 }
 
 @media (max-width: 560px) {
-  /* 2. 窗户方位：4 列改 2 列，44px 高 + 10px 间距，降低误触 */
+  /* 2. 窗户方位：4 列改 2 列，44px 高 + 12px 间距，降低误触 */
   .win-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
   }
   .win-choice {
     min-width: 0;
@@ -3645,7 +3645,7 @@ body[data-step="4"] .page-shell {
   min-height: 44px;
   justify-content: center;
   align-items: center;
-  margin-top: 10px;
+  margin-top: 8px;
   padding: 0 16px;
   border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);

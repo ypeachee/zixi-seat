@@ -235,8 +235,27 @@
   function parseHashState() {
     const state = defaultState();
     if (!location.hash.startsWith('#s=')) return state;
+    const payload = location.hash.slice(3);
+    let decoded = null;
     try {
-      const parsed = JSON.parse(base64UrlDecode(location.hash.slice(3)));
+      decoded = JSON.parse(base64UrlDecode(payload));
+    } catch (decodeError) {
+      decoded = null;
+    }
+    if (!decoded) {
+      // 兼容 v1 分享链接：`#s=<seed>,<pick1>,<pick2>`（旧版本已经发出去的链接）
+      const nums = payload.split(',').map((part) => Number(part.trim()));
+      const allValid = nums.length > 0 && nums.every((n) => Number.isInteger(n) && n >= 0 && n <= 4294967295);
+      if (allValid) {
+        const picks = nums.slice(1);
+        const spread = picks.length >= 5 ? 'diamond' : picks.length === 3 ? 'three' : picks.length === 1 ? 'single' : 'three';
+        state.tarot = { seed: nums[0], spread, picks, skip: false };
+        return state;
+      }
+      return null;
+    }
+    try {
+      const parsed = decoded;
       if (!parsed || typeof parsed !== 'object' || !parsed.room || typeof parsed.room !== 'object') {
         throw new Error('invalid share state');
       }
