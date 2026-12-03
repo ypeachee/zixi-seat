@@ -2754,7 +2754,7 @@ body[data-step="4"] .page-shell {
 }
 
 .result-hero {
-  width: min(100%, 520px);
+  width: min(100%, 480px);
   margin: 24px auto 0;
 }
 
@@ -3139,4 +3139,74 @@ body[data-step="4"] .page-shell {
   .compass-face-head {
     opacity: 1;
   }
+}
+
+.result-compass {
+  filter: drop-shadow(0 24px 56px rgba(0, 0, 0, 0.55));
+}
+
+.dial-ring {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  opacity: 0.9;
+}
+
+.dial-ring--mid {
+  stroke: var(--border);
+  opacity: 0.55;
+}
+
+.dial-ring--inner {
+  stroke: var(--border);
+  opacity: 0.35;
+}
+
+.dial-tick {
+  stroke: var(--border-strong);
+}
+
+.dial-tick--fine {
+  stroke-width: 0.6;
+  opacity: 0.16;
+}
+
+.dial-tick--mid {
+  stroke-width: 0.8;
+  opacity: 0.32;
+}
+
+.dial-tick--long {
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.dial-specular {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dial-degree {
+  fill: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  opacity: 0.75;
+}
+
+.dial-spoke {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  opacity: 0.18;
+}
+
+.compass-caption {
+  margin: 12px 0 0;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
 }

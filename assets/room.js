@@ -159,6 +159,69 @@
     return `${point.x.toFixed(2)} ${point.y.toFixed(2)}`;
   }
 
+  // 统一的「盘面刻度层」：细刻度 1°、中刻度 5°、长刻度 15°、金刻度 45°，
+  // 外加三条同心环和一段高光弧。结果页与首屏共用，保证是同一支盘。
+  function buildDialLayer(options) {
+    const opts = options || {};
+    const radius = Number(opts.radius) || 150;
+    const cx = Number(opts.cx) || 160;
+    const cy = Number(opts.cy) || 160;
+    const withSpecular = opts.specular !== false;
+    const parts = [];
+
+    parts.push(`<circle class="dial-ring" cx="${cx}" cy="${cy}" r="${radius}"></circle>`);
+    parts.push(`<circle class="dial-ring dial-ring--mid" cx="${cx}" cy="${cy}" r="${(radius * 0.94).toFixed(1)}"></circle>`);
+    parts.push(`<circle class="dial-ring dial-ring--inner" cx="${cx}" cy="${cy}" r="${(radius * 0.62).toFixed(1)}"></circle>`);
+
+    for (let deg = 0; deg < 360; deg += 1) {
+      if (deg % 5 !== 0) {
+        parts.push(tickLine(cx, cy, radius - 2, radius - 0.6, deg, 'dial-tick dial-tick--fine'));
+      }
+    }
+    for (let deg = 0; deg < 360; deg += 5) {
+      if (deg % 15 !== 0) {
+        parts.push(tickLine(cx, cy, radius - 4, radius, deg, 'dial-tick dial-tick--mid'));
+      }
+    }
+    for (let deg = 0; deg < 360; deg += 15) {
+      if (deg % 45 !== 0) {
+        parts.push(tickLine(cx, cy, radius - 7, radius + 1, deg, 'dial-tick dial-tick--long'));
+      }
+    }
+    for (let deg = 0; deg < 360; deg += 45) {
+      parts.push(tickLine(cx, cy, radius - 10, radius + 4, deg, 'compass-tick compass-tick--cardinal'));
+    }
+
+    if (opts.spokes) {
+      for (let deg = 0; deg < 360; deg += 45) {
+        const a = polar(cx, cy, radius * 0.58, deg);
+        const b = polar(cx, cy, radius * 0.91, deg);
+        parts.push(`<line class="dial-spoke" x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}"></line>`);
+      }
+    }
+
+    if (withSpecular) {
+      const a1 = -46;
+      const a2 = -14;
+      const p1 = polar(cx, cy, radius - 1.5, a1);
+      const p2 = polar(cx, cy, radius - 1.5, a2);
+      parts.push(`<path class="dial-specular" d="M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${radius - 1.5} ${radius - 1.5} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}"></path>`);
+    }
+
+    return parts.join('');
+  }
+
+  function polar(cx, cy, radius, bearing) {
+    const radians = (bearing * Math.PI) / 180;
+    return { x: cx + radius * Math.sin(radians), y: cy - radius * Math.cos(radians) };
+  }
+
+  function tickLine(cx, cy, innerRadius, outerRadius, bearing, className) {
+    const inner = polar(cx, cy, innerRadius, bearing);
+    const outer = polar(cx, cy, outerRadius, bearing);
+    return `<line class="${className}" x1="${inner.x.toFixed(2)}" y1="${inner.y.toFixed(2)}" x2="${outer.x.toFixed(2)}" y2="${outer.y.toFixed(2)}"></line>`;
+  }
+
   function buildCompassResult(bestDir, faceDir, doorFacingDir, ranked) {
     const bearings = {
       北: 0, 东北: 45, 东: 90, 东南: 135,
@@ -188,10 +251,11 @@
       return `<text class="compass-dir-label${cardinalClass}" x="${point.x.toFixed(2)}" y="${point.y.toFixed(2)}">${dir}</text>`;
     }).join('');
 
-    const ticks = DIRS.map((dir) => {
-      const inner = compassPoint(146, bearings[dir]);
-      const outer = compassPoint(154, bearings[dir]);
-      return `<line class="compass-tick" x1="${inner.x.toFixed(2)}" y1="${inner.y.toFixed(2)}" x2="${outer.x.toFixed(2)}" y2="${outer.y.toFixed(2)}"></line>`;
+    const dialLayer = buildDialLayer({ radius: 150, spokes: true });
+    const degreeLabels = DIRS.map((dir) => {
+      const point = compassPoint(116, bearings[dir]);
+      const deg = String(bearings[dir]).padStart(3, '0');
+      return `<text class="dial-degree" x="${point.x.toFixed(2)}" y="${point.y.toFixed(2)}">${deg}</text>`;
     }).join('');
 
     let doorMark = '';
@@ -228,13 +292,13 @@
     const faceRadians = (faceBearing * Math.PI) / 180;
     // 与 compassPoint 同一套取角：0° = 正北，y 轴向上为负
     const faceTangent = { x: Math.sin(faceRadians), y: -Math.cos(faceRadians) };
-    const arrowLength = 48;
-    const arrowStart = { x: seatCenter.x + faceTangent.x * 18, y: seatCenter.y + faceTangent.y * 18 };
-    const arrowBase = { x: seatCenter.x + faceTangent.x * (arrowLength - 8), y: seatCenter.y + faceTangent.y * (arrowLength - 8) };
+    const arrowLength = 66;
+    const arrowStart = { x: seatCenter.x + faceTangent.x * 16, y: seatCenter.y + faceTangent.y * 16 };
+    const arrowBase = { x: seatCenter.x + faceTangent.x * (arrowLength - 12), y: seatCenter.y + faceTangent.y * (arrowLength - 12) };
     const arrowTip = { x: seatCenter.x + faceTangent.x * arrowLength, y: seatCenter.y + faceTangent.y * arrowLength };
     const arrowShaftEnd = arrowBase;
-    const headLeft = { x: arrowBase.x + faceTangent.x * 4, y: arrowBase.y + faceTangent.y * 4 };
-    const headRight = { x: arrowBase.x - faceTangent.x * 4, y: arrowBase.y - faceTangent.y * 4 };
+    const headLeft = { x: arrowBase.x + faceTangent.x * 7, y: arrowBase.y + faceTangent.y * 7 };
+    const headRight = { x: arrowBase.x - faceTangent.x * 7, y: arrowBase.y - faceTangent.y * 7 };
 
     const cells = DIRS.map((dir) => {
       const [column, row] = gridPositions[dir];
@@ -270,20 +334,21 @@
     return `
       <svg class="result-compass" viewBox="0 0 320 320" role="img" aria-label="${escapeHTML(`坐 ${bestDir} 区，面朝 ${faceDir}`)}">
         <title>罗盘九宫结果</title>
-        <circle class="compass-ring" cx="160" cy="160" r="150"></circle>
-        ${ticks}
+        ${dialLayer}
         ${doorMark}
+        ${degreeLabels}
         ${directionLabels}
         <line class="compass-face-line" x1="${arrowStart.x.toFixed(2)}" y1="${arrowStart.y.toFixed(2)}" x2="${arrowShaftEnd.x.toFixed(2)}" y2="${arrowShaftEnd.y.toFixed(2)}" data-bearing="${faceBearing}"></line>
         <path class="compass-face-head" d="M ${pointPair(arrowTip)} L ${pointPair(headLeft)} L ${pointPair(headRight)} Z" data-bearing="${faceBearing}"></path>
         ${cells}
         ${centerCell}
         <circle class="compass-center-disc" cx="160" cy="160" r="4"></circle>
-        <text class="compass-footnote" x="160" y="314">金色格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上</text>
       </svg>
+      <p class="compass-caption">金色格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上</p>
     `;
   }
 
   window.buildRoomSvg = buildRoomSvg;
   window.buildCompassResult = buildCompassResult;
+  window.buildDialLayer = buildDialLayer;
 })();

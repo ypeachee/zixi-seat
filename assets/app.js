@@ -1800,7 +1800,15 @@
   function initCompassMotion() {
     const art = document.querySelector('.compass-art');
     if (!art) return;
-    const ticks = [...art.querySelectorAll('.compass-tick')];
+    const svg = art.querySelector('svg');
+    if (svg && typeof window.buildDialLayer === 'function' && !svg.dataset.dial) {
+      svg.querySelectorAll('.compass-ring, .compass-tick, .compass-cross').forEach((el) => el.remove());
+      const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      holder.innerHTML = window.buildDialLayer({ radius: 150 });
+      svg.insertBefore(holder, svg.firstChild);
+      svg.dataset.dial = '1';
+    }
+    const ticks = [...art.querySelectorAll('.compass-tick, .dial-tick')];
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     if (reduce.matches) {
@@ -1811,7 +1819,7 @@
     // 刻度按角度顺序依次亮起：每条 6ms，72 条共约 430ms
     art.classList.add('is-ready');
     ticks.forEach((tick, index) => {
-      tick.style.setProperty('--tick-delay', `${index * 6}ms`);
+      tick.style.setProperty('--tick-delay', `${Math.round(index * 1.2)}ms`);
     });
     // 注意：刻度的 animationend 会冒泡到这里，不能只挂 once
     const clearEnter = (event) => {
