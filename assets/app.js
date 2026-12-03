@@ -2019,7 +2019,10 @@
   function initThemeToggle() {
     const root = document.documentElement;
     const button = document.getElementById('themeToggle');
-    if (!root.dataset.theme) root.dataset.theme = 'dark';
+    if (!root.dataset.theme) {
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      root.dataset.theme = prefersLight ? 'light' : 'dark';
+    }
     if (!button) return;
 
     const sync = () => {

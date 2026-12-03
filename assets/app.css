@@ -1,3 +1,16 @@
+/* Hallmark · v2.0.0 · genre: editorial · depth: polish · built: 坐哪学 (zixi-seat) · theme: 罗盘深空, custom by request · 2026-12-03 */
+/* critique: 黑金罗盘方向成立；问题在打印色与标签字距，属模型反射，不是设计意图 */
+/* waive 7a/7b print-only: 打印必须纯黑字纯白纸，屏幕端用的是暖黑与暖白 */
+/* waive 48 masks: 遮罩渐变需要纯黑作遮罩色；二维码需纯白后台才能扫 */
+/* waive 54 hero wordmark: 首屏无导航，品牌字是落款不是 eyebrow */
+@font-face {
+  font-family: "Source Han Serif SC";
+  src: url("fonts/noto-serif-sc-subset.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "Source Han Sans SC";
   src: url("fonts/noto-sans-sc-subset.woff2") format("woff2");
@@ -22,6 +35,18 @@
   font-display: swap;
 }
 
+/* ==== Allo（OFL，Josh Puckett）—— 依据 https://allo.joshpuckett.me/configure/15aiOaWEqvnTld1loKXvxZiq
+   已按配置实例化：ROND 固定 50（圆度轴）、保留 wght 100–900 与 opsz 9–32 两个可变轴、
+   样式集 ss01–ss05 全开、tnum 等宽数字；拉丁子集 181 KB（原始 925 KB）
+   注意：Allo 只含拉丁与部分欧洲语言，没有中文字形；中文仍由思源黑体/微软雅黑渲染。 */
+@font-face {
+  font-family: "Allo";
+  src: url("fonts/AlloLatin-R50.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg: #0E0D0C;
@@ -29,12 +54,14 @@
   --bg-card: #1A1714;
   --border: #2A2622;
   --border-strong: #3B342C;
+  --border-control: #6A6055;      /* 控件边框 3.16:1，仅供输入框/选项块 */
+  --border-control-hover: #8A7E6F; /* hover 4.90:1 */
   --text-1: #EDE6D8;
   --text-2: #A79F92;
   --text-3: #8A8377;
   --accent: #D8A657;
   --on-accent: #191307;
-  --danger: #C4573F;
+  --danger: #C9604A;
 
   --paper: var(--bg);
   --surface: var(--bg-card);
@@ -42,10 +69,21 @@
   --line-strong: var(--border-strong);
   --text: var(--text-1);
   --accent-weak: rgba(216, 166, 87, 0.08);
+  --gold-line: rgba(216, 166, 87, 0.14);
+  --gold-flash: rgba(216, 166, 87, 0.28);
+  --gold-rule: rgba(216, 166, 87, 0.48);
+  --gold-wash: rgba(216, 166, 87, 0.16);
+  --edge-hi: rgba(255, 255, 255, 0.14);
+  --edge-lo: rgba(0, 0, 0, 0.5);
+  --specular: rgba(255, 255, 255, 0.1);
+  --mask-ink: #000;
+  --qr-paper: #FFFFFF;
+  --qr-ink: #000000;
   --reading: var(--bg-card);
   --accent-ink: var(--on-accent);
-  --font-sans: "Geist", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Allo", "Geist", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Allo", "Source Han Serif SC", "Songti SC", "SimSun", serif; /* 标题与正文段落用思源宋体，控件仍用黑体 */
+  --font-mono: "Allo", "Geist Mono", ui-monospace, monospace;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -72,7 +110,7 @@ html {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: 40px;
   background: var(--bg-elev);
   color: var(--text-2);
@@ -117,6 +155,8 @@ html[data-theme="light"] {
     --bg-card: #FBF8EC;
     --border: #E2DED0;
     --border-strong: #C9C3B2;
+    --border-control: #8A8375;
+    --border-control-hover: #6E675A;
     --text-1: #14130F;
     --text-2: #5C574D;
     --text-3: #767061;
@@ -132,7 +172,7 @@ html[data-theme="light"] {
 
 html {
   min-width: 320px;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
   scroll-behavior: auto;
 }
@@ -140,7 +180,7 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -148,6 +188,10 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Allo 可变轴与样式集（与配置页一致） */
+  font-optical-sizing: auto;
+  font-feature-settings: "ss01" 1, "ss03" 1, "ss04" 1, "ss05" 1, "tnum" 1; /* ss02 关闭：不带斜杠的 0 */
+  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -335,7 +379,7 @@ h3 {
 }
 
 .hero-actions .button.ghost {
-  border-color: var(--border-strong);
+  border-color: var(--border-control);
 }
 
 .hero-points {
@@ -394,7 +438,7 @@ h3 {
 .compass-ring--outer,
 .compass-tick,
 .compass-cross {
-  stroke: var(--border-strong);
+  stroke: var(--border-control);
 }
 
 .compass-ring--inner {
@@ -426,7 +470,7 @@ h3 {
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.04em;
+
   line-height: 1.4;
   text-align: right;
 }
@@ -717,7 +761,7 @@ select {
   min-width: 0;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--text);
@@ -731,7 +775,7 @@ input::placeholder {
 
 input:hover,
 select:hover {
-  border-color: var(--line-strong);
+  border-color: var(--border-control-hover);
 }
 
 input:focus,
@@ -784,7 +828,7 @@ html[data-theme="light"] input[type="date"] {
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-2);
@@ -796,7 +840,7 @@ html[data-theme="light"] input[type="date"] {
 }
 
 .segmented label:hover span {
-  border-color: var(--line-strong);
+  border-color: var(--border-control-hover);
   color: var(--text);
 }
 
@@ -826,7 +870,7 @@ html[data-theme="light"] input[type="date"] {
 .window-clear {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-2);
@@ -840,7 +884,7 @@ html[data-theme="light"] input[type="date"] {
 .choice-chip:hover,
 .win-choice:hover,
 .window-clear:hover {
-  border-color: var(--line-strong);
+  border-color: var(--border-control-hover);
   color: var(--text);
 }
 
@@ -928,7 +972,7 @@ html[data-theme="light"] input[type="date"] {
   justify-content: center;
   gap: 8px;
   padding: 0 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text);
@@ -1365,7 +1409,7 @@ body:not([data-step="3"]) .draw-action-bar {
   background: var(--surface);
   color: var(--text-3);
   font-size: 14px;
-  letter-spacing: 0.12em;
+
 }
 
 .tarot-front {
@@ -1386,7 +1430,7 @@ body:not([data-step="3"]) .draw-action-bar {
   color: var(--text-2);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+
   line-height: 1.4;
 }
 
@@ -1466,7 +1510,7 @@ body:not([data-step="3"]) .draw-action-bar {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+
 }
 
 #tarotSeedText {
@@ -1531,7 +1575,7 @@ body:not([data-step="3"]) .draw-action-bar {
   border-bottom: 0;
 }
 
-.result-intro .eyebrow {
+.result-intro .result-room {
   margin: 0;
 }
 
@@ -2174,8 +2218,8 @@ summary {
 
 @media (max-width: 760px) {
   .table-scroll {
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, var(--mask-ink) 0, var(--mask-ink) calc(100% - 24px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, var(--mask-ink) 0, var(--mask-ink) calc(100% - 24px), transparent 100%);
   }
 }
 
@@ -2462,7 +2506,7 @@ summary {
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-pill);
   color: var(--text-2);
   font-size: 14px;
@@ -2500,7 +2544,7 @@ summary {
   color: var(--text-2);
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+
 }
 
 .facts {
@@ -2717,8 +2761,8 @@ summary {
   height: 168px;
   align-items: flex-start;
   padding: 12px;
-  mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, var(--mask-ink) 28px, var(--mask-ink) calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--mask-ink) 28px, var(--mask-ink) calc(100% - 28px), transparent 100%);
 }
 
 .pick-tray {
@@ -2772,7 +2816,7 @@ summary {
 .deck-card-face {
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px rgba(216, 166, 87, 0.14);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
 }
 
 .deck-card:hover:not(:disabled) .deck-card-face {
@@ -2799,7 +2843,7 @@ summary {
 
 .deck-card.is-flash .deck-card-face {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px rgba(216, 166, 87, 0.28);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--gold-flash);
 }
 
 .deck-pick-badge {
@@ -2816,7 +2860,7 @@ summary {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+
 }
 
 @media (hover: hover) {
@@ -2841,7 +2885,7 @@ summary {
 .tarot-back-rule {
   width: 24px;
   height: 1px;
-  background: rgba(216, 166, 87, 0.48);
+  background: var(--gold-rule);
 }
 
 .tarot-back-diamond {
@@ -2856,15 +2900,15 @@ summary {
   justify-content: center;
   background: var(--bg-card);
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(216, 166, 87, 0.14);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
 }
 
 .tarot-face {
   border: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
-  border-right: 1px solid rgba(0, 0, 0, 0.5);
+  border-top: 1px solid var(--edge-hi);
+  border-left: 1px solid var(--edge-hi);
+  border-bottom: 1px solid var(--edge-lo);
+  border-right: 1px solid var(--edge-lo);
 }
 
 .tarot-front {
@@ -3014,12 +3058,12 @@ body[data-step="4"] .page-shell {
 
 .compass-ring {
   fill: none;
-  stroke: var(--border-strong);
+  stroke: var(--border-control);
   stroke-width: 1;
 }
 
 .result-compass .compass-tick {
-  stroke: var(--border-strong);
+  stroke: var(--border-control);
   stroke-width: 1;
 }
 
@@ -3087,7 +3131,7 @@ body[data-step="4"] .page-shell {
 }
 
 .compass-cell--best rect {
-  fill: rgba(216, 166, 87, 0.16);
+  fill: var(--gold-wash);
   stroke: var(--accent);
 }
 
@@ -3171,7 +3215,7 @@ body[data-step="4"] .page-shell {
 }
 
 .hero-cta .button.ghost {
-  border-color: var(--border-strong);
+  border-color: var(--border-control);
 }
 
 .hero-cta .soft-hint {
@@ -3211,7 +3255,7 @@ body[data-step="4"] .page-shell {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-pill);
   color: var(--luck-color, var(--text));
   font-size: 14px;
@@ -3474,7 +3518,7 @@ body[data-step="4"] .page-shell {
 
 .dial-specular {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--specular);
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -3482,7 +3526,7 @@ body[data-step="4"] .page-shell {
 .dial-degree {
   fill: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 10px;
   text-anchor: middle;
   dominant-baseline: middle;
   opacity: 0.75;
@@ -3496,8 +3540,8 @@ body[data-step="4"] .page-shell {
 
 .compass-caption {
   margin: 12px 0 0;
-  color: var(--text-3);
-  font-size: 11px;
+  color: var(--text-2);
+  font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }
@@ -3547,3 +3591,78 @@ body[data-step="4"] .page-shell {
     color: black;
   }
 }
+
+/* ==== 2026-12-03 无障碍与窄屏修正（评审后） ==== */
+/* 1. 底部说明提升一档：12px / text-2（7.41:1），不再用 11px text-3 */
+.disclaimer {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+@media (max-width: 560px) {
+  /* 2. 窗户方位：4 列改 2 列，44px 高 + 10px 间距，降低误触 */
+  .win-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .win-choice {
+    min-width: 0;
+  }
+  /* 3. 罗盘刻度数字：窄屏整体隐藏（装饰性，缩小后不可读） */
+  .dial-degree {
+    display: none;
+  }
+  /* 4. 罗盘注记提到 12px */
+  .compass-note {
+    font-size: 12px;
+  }
+  /* 5. 给 Netlify 徽标（固定右下 64px 高）留出空间，避免压住页脚与步骤条 */
+  .site-footer {
+    padding-bottom: 88px;
+  }
+}
+/* 6. 「没有窗 / 不确定」原来是无边框下划线文字，看不出可点：改成与方位按钮同族的幽灵按钮 */
+.window-clear {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.window-clear:hover {
+  border-color: var(--border-control-hover);
+  color: var(--text-1);
+}
+.window-clear[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+/* ==== 2026-12-03 中文字体：思源宋体（Source Han Serif / Noto Serif SC 同源） ====
+   只给标题与正文段落；表单控件、按钮、标签仍用黑体，避免 14px 宋体笔画发糊。 */
+.hero h1,
+.hero-brand,
+.hero-sub,
+.section-title,
+.result-room,
+.site-footer > p,
+.site-footer details p,
+.disclaimer,
+.noscript {
+  font-family: var(--font-serif);
+  font-feature-settings: "ss01" 1, "ss03" 1, "ss04" 1, "ss05" 1;
+}
+/* 宋体在大字号下笔画偏细，标题补一点字重，保持与黑体同等的视觉重量 */
+.hero h1 { font-weight: 640; letter-spacing: -0.005em; }
+.section-title, .result-room { font-weight: 600; }
