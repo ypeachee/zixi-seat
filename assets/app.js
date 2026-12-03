@@ -1308,10 +1308,11 @@
     const faceDir = second.median > 0 ? second.dir : (OPPOSITE[best.dir] || best.dir);
     const roomName = state.room.name || '未命名自习室';
     const range = timeRange(sc.h);
+    const medianText = `${best.median > 0 ? '+' : ''}${formatScore(best.median).replace('-', '−')}`;
 
-    els.resultRoomName.textContent = `${roomName} · ${state.date}`;
-    els.conclusionTitle.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
-    els.conclusionMeta.textContent = `${day.gz}日 · 开放时段 07:00–21:00（${plan.slots.length} 个时段）综合`;
+    els.resultRoomName.textContent = roomName;
+    els.conclusionTitle.innerHTML = `坐 <strong>${escapeHTML(best.dir)}</strong> 区 · 面朝 <strong>${escapeHTML(faceDir)}</strong>`;
+    els.conclusionMeta.textContent = `${state.date} · ${plan.slots[0]}–${plan.slots[plan.slots.length - 1]} ${plan.slots.length} 段 · 全天中位 ${medianText}`;
 
     const noteParts = [
       `${best.dir} 全天中位 ${formatScore(best.median)} 分（最低 ${formatScore(best.min)}，最高 ${formatScore(best.max)}）。排序用 7 个时段的中位数，单个时段的高分不会把排名拉高。`
@@ -1320,8 +1321,9 @@
     if (best.median <= 0) noteParts.push('这盘整体不旺，方位只做次要参考。');
     els.conclusionNote.textContent = noteParts.join(' ');
 
-    els.roomSvgWrap.innerHTML = buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins);
+    els.roomSvgWrap.innerHTML = window.buildCompassResult(best.dir, faceDir, state.room.door, plan.ranked);
     renderAnalysis(day, sc, slotRanked, best);
+
 
     const relative = relativeDirection(best.dir, state.room.door);
     const wants = preferenceAdvice(best.dir, state.room.wins, state.room.needs, slotRanked);
@@ -1342,16 +1344,20 @@
     const values = plan.ranked.map((item) => item.median);
     const min = Math.min(...values);
     const max = Math.max(...values);
+    const palaceByDir = Object.fromEntries(slotRanked.map((item) => [item.dir, item.info || {}]));
     els.scoreBars.innerHTML = plan.ranked.map((item, index) => {
       const width = max === min ? 50 : 4 + ((item.median - min) / (max - min)) * 96;
       const basis = index < 2
         ? (item.why.length ? item.why.map((reason) => `<span class="why-chip">${escapeHTML(reason)}</span>`).join('') : '<span class="why-chip">无直接加分项</span>')
         : '';
+      const palace = palaceByDir[item.dir] || {};
+      const palaceText = [palace.door, palace.star].filter(Boolean).join(' · ') || '当前盘面无标注';
       return `
         <div class="score-row">
           <span class="score-dir">${escapeHTML(item.dir)}</span>
           <span class="score-track" aria-hidden="true"><span class="score-fill" style="width:${width.toFixed(1)}%"></span></span>
           <span class="score-number">${formatScore(item.median)}</span>
+          <span class="score-palace">${escapeHTML(palaceText)}</span>
           ${basis ? `<div class="score-why">${basis}</div>` : ''}
         </div>
       `;

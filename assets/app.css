@@ -2679,3 +2679,464 @@ body:not([data-step="3"]) .draw-action-bar {
     animation: none !important;
   }
 }
+
+/* ---- UI-M3：结果页首屏 ---- */
+body[data-step="4"] .site-header {
+  display: none;
+}
+
+body[data-step="4"] .page-shell {
+  padding-top: 40px;
+}
+
+.result-intro,
+.conclusion-block,
+.result-actions,
+.score-details,
+.analysis-details,
+.summary-card,
+.share-card {
+  width: min(100%, 800px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.result-intro {
+  gap: 24px;
+  padding-bottom: 16px;
+}
+
+.result-intro-copy {
+  min-width: 0;
+}
+
+.result-intro .eyebrow {
+  overflow: hidden;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-retest {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+.conclusion-block {
+  padding: 24px 0;
+}
+
+.conclusion-title {
+  max-width: 800px;
+  color: var(--text-1);
+  font-size: clamp(2.1rem, 5.2vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.conclusion-title strong {
+  color: var(--accent);
+}
+
+.conclusion-meta {
+  margin: 12px 0 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-hero {
+  width: min(100%, 520px);
+  margin: 24px auto 0;
+}
+
+.result-hero svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  animation: result-compass-enter 600ms var(--ease) both;
+  transform-origin: 50% 50%;
+}
+
+.compass-ring {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.result-compass .compass-tick {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.compass-door-tick {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.compass-door {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.compass-dir-label,
+.compass-door-label,
+.compass-footnote,
+.compass-cell-score,
+.compass-cell-seat,
+.compass-center-label {
+  font-family: var(--font-sans);
+}
+
+.compass-dir-label {
+  fill: var(--text-2);
+  font-size: 13px;
+  font-weight: 400;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.compass-dir-label--cardinal {
+  fill: var(--text-1);
+  font-weight: 500;
+}
+
+.compass-door-label {
+  fill: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.compass-footnote {
+  fill: var(--text-3);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.compass-cell {
+  animation: result-cell-in 320ms var(--ease) both;
+  animation-delay: calc(160ms + var(--cell-delay, 0ms));
+}
+
+.compass-cell rect {
+  fill: transparent;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.compass-cell--best rect {
+  fill: rgba(216, 166, 87, 0.16);
+  stroke: var(--accent);
+}
+
+.compass-cell--second rect {
+  stroke: var(--border-strong);
+}
+
+.compass-cell--center rect {
+  fill: transparent;
+}
+
+.compass-cell-seat {
+  fill: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.compass-cell-score {
+  fill: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.compass-cell--best .compass-cell-score {
+  fill: var(--accent);
+}
+
+.compass-cell--second .compass-cell-score {
+  fill: var(--text-1);
+}
+
+.compass-cell .compass-cell-score--danger {
+  fill: var(--danger);
+}
+
+.compass-face-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
+  animation: compass-face-draw 320ms var(--ease) 760ms forwards;
+}
+
+.compass-face-head {
+  fill: var(--accent);
+  opacity: 0;
+  animation: compass-face-head-in 1ms linear 1080ms forwards;
+}
+
+.compass-center-disc {
+  fill: var(--accent);
+}
+
+.compass-center-label {
+  fill: var(--text-1);
+  font-size: 14px;
+  font-weight: 600;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.hero-cta {
+  display: flex;
+  width: min(100%, 520px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px auto 0;
+}
+
+.hero-cta .button {
+  min-height: 48px;
+  padding: 0 24px;
+}
+
+.hero-cta .button.ghost {
+  border-color: var(--border-strong);
+}
+
+.hero-cta .soft-hint {
+  flex-basis: 100%;
+  min-height: 20px;
+  margin: 0;
+  text-align: center;
+}
+
+.result-actions {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.result-actions h3 {
+  margin-bottom: 16px;
+}
+
+.score-details,
+.analysis-details {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.score-details > summary,
+.analysis-details > summary {
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.score-details[open] > summary,
+.analysis-details[open] > summary {
+  margin-bottom: 16px;
+}
+
+.score-detail-body .soft-hint {
+  max-width: none;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.score-bars {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.score-row {
+  grid-template-columns: 56px minmax(0, 1fr) 64px;
+  gap: 4px 12px;
+}
+
+.score-track {
+  height: 1px;
+  overflow: visible;
+  border-radius: 0;
+  background: var(--border);
+}
+
+.score-fill {
+  height: 1px;
+  border-radius: 0;
+  background: var(--text-3);
+}
+
+.score-row:first-child .score-fill {
+  background: var(--accent);
+}
+
+.score-number {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.score-row:first-child .score-number {
+  color: var(--accent);
+}
+
+.score-palace {
+  grid-column: 2 / -1;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.score-why {
+  grid-column: 2 / -1;
+  margin-top: 4px;
+}
+
+.analysis-details .analysis-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.analysis-details .section-heading-row {
+  margin-bottom: 16px;
+}
+
+.conclusion-note {
+  margin-bottom: 16px;
+}
+
+.summary-card,
+.share-card {
+  margin-top: 40px;
+  padding-top: 24px;
+}
+
+.share-card {
+  align-items: center;
+}
+
+.share-actions {
+  justify-content: flex-end;
+}
+
+@keyframes result-compass-enter {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(0);
+  }
+}
+
+@keyframes result-cell-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes compass-face-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes compass-face-head-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .result-intro,
+  .conclusion-block,
+  .result-actions,
+  .score-details,
+  .analysis-details,
+  .summary-card,
+  .share-card {
+    width: 100%;
+  }
+
+  .result-hero {
+    width: min(100%, 420px);
+  }
+
+  .hero-cta {
+    width: min(100%, 420px);
+  }
+
+  .share-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  body[data-step="4"] .page-shell {
+    padding-top: 24px;
+  }
+
+  .result-intro {
+    gap: 16px;
+  }
+
+  .conclusion-block {
+    padding: 16px 0;
+  }
+
+  .result-hero {
+    margin-top: 16px;
+  }
+
+  .hero-cta .button {
+    flex: 1 1 152px;
+    padding: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-hero svg,
+  .compass-cell,
+  .compass-face-line,
+  .compass-face-head {
+    animation: none !important;
+  }
+
+  .compass-face-line {
+    stroke-dashoffset: 0;
+  }
+
+  .compass-face-head {
+    opacity: 1;
+  }
+}

@@ -353,68 +353,70 @@
 
       <section id="step4" class="step-panel result-panel" data-step="4" aria-labelledby="step4Title" hidden>
         <div class="result-intro">
-          <p id="resultRoomName" class="eyebrow">自习室</p>
-          <h2 id="step4Title" class="sr-only">本次结果</h2>
+          <div class="result-intro-copy">
+            <p id="resultRoomName" class="eyebrow">自习室</p>
+            <h2 id="step4Title" class="sr-only">本次结果</h2>
+          </div>
+          <button class="button ghost result-retest step-link" data-step="1" type="button" aria-label="重新测试">重测</button>
         </div>
 
         <div class="conclusion-block">
           <p id="conclusionTitle" class="conclusion-title"></p>
           <p id="conclusionMeta" class="conclusion-meta"></p>
-          <p id="conclusionNote" class="soft-hint"></p>
         </div>
 
-        <div class="result-grid">
-          <figure class="diagram-card">
-            <div id="roomSvgWrap" class="room-svg-wrap"></div>
-            <figcaption class="legend" aria-label="房间示意图图例">
-              <span><i class="swatch recommended"></i>推荐落座区</span>
-              <span><i class="swatch room"></i>房间分区</span>
-              <span><i class="swatch door"></i>入口（进门时在你背后）</span>
-              <span><i class="swatch window"></i>窗</span>
-              <span><b>朝此</b> = 面朝方向</span>
-            </figcaption>
-          </figure>
+        <div id="roomSvgWrap" class="result-hero" aria-live="polite"></div>
 
-          <div class="advice-card">
-            <h3>行动建议</h3>
-            <ol id="actionList" class="action-list"></ol>
-          </div>
+        <div class="hero-cta">
+          <button id="copyShareButton" class="button primary" type="button">复制分享链接</button>
+          <button id="printButton" class="button ghost" type="button">打印 / 存 PDF</button>
+          <p id="copyShareStatus" class="soft-hint" role="status" aria-live="polite"></p>
         </div>
 
-        <section class="score-section" aria-labelledby="scoreTitle">
-          <div class="section-heading-row">
-            <h3 id="scoreTitle">八方位分数</h3>
+        <section class="result-actions" aria-labelledby="actionsTitle">
+          <h3 id="actionsTitle">行动建议</h3>
+          <ol id="actionList" class="action-list"></ol>
+        </section>
+
+        <details class="score-details">
+          <summary>八方位明细</summary>
+          <div class="score-detail-body">
+            <h3 id="scoreTitle" class="sr-only">八方位分数</h3>
             <p class="soft-hint">最高分落座，第二高分决定朝向。</p>
+            <div id="scoreBars" class="score-bars"></div>
           </div>
-          <div id="scoreBars" class="score-bars"></div>
-        </section>
+        </details>
 
-        <section class="analysis-section" aria-labelledby="analysisTitle">
-          <div class="section-heading-row">
-            <h3 id="analysisTitle">全天依据</h3>
-            <p class="soft-hint">按 7 个时段综合，不再随时辰换座；时刻均为北京时间。</p>
-          </div>
-          <dl id="analysisFacts" class="facts"></dl>
-
-          <details class="slot-detail">
-            <summary>分时段查看（可选）</summary>
-            <p class="soft-hint" id="slotDetailHint"></p>
-            <div class="table-scroll">
-              <table class="palace-table">
-                <thead>
-                  <tr><th>方位</th><th>八门</th><th>九星</th><th>天盘干</th><th>八神</th><th class="num">分数</th></tr>
-                </thead>
-                <tbody id="palaceRows"></tbody>
-              </table>
+        <details class="analysis-details">
+          <summary>全天依据</summary>
+          <section class="analysis-section" aria-labelledby="analysisTitle">
+            <div class="section-heading-row">
+              <h3 id="analysisTitle">全天依据</h3>
+              <p class="soft-hint">按 7 个时段综合，不再随时辰换座；时刻均为北京时间。</p>
             </div>
-            <h4 class="sub-head">各时段最高方位</h4>
-            <ol id="slotCompare" class="slot-compare"></ol>
-            <p id="baziNote" class="bazi-note" hidden></p>
-          </details>
+            <p id="conclusionNote" class="soft-hint conclusion-note"></p>
+            <dl id="analysisFacts" class="facts"></dl>
 
-          <h4 class="sub-head">塔罗逐张</h4>
-          <ul id="tarotDetail" class="tarot-detail"></ul>
-        </section>
+            <details class="slot-detail">
+              <summary>分时段查看（可选）</summary>
+              <p class="soft-hint" id="slotDetailHint"></p>
+              <div class="table-scroll">
+                <table class="palace-table">
+                  <thead>
+                    <tr><th>方位</th><th>八门</th><th>九星</th><th>天盘干</th><th>八神</th><th class="num">分数</th></tr>
+                  </thead>
+                  <tbody id="palaceRows"></tbody>
+                </table>
+              </div>
+              <h4 class="sub-head">各时段最高方位</h4>
+              <ol id="slotCompare" class="slot-compare"></ol>
+              <p id="baziNote" class="bazi-note" hidden></p>
+            </details>
+
+            <h4 class="sub-head">塔罗逐张</h4>
+            <ul id="tarotDetail" class="tarot-detail"></ul>
+          </section>
+        </details>
 
         <section id="tarotSummaryWrap" class="summary-card" aria-labelledby="tarotSummaryTitle" hidden>
           <h3 id="tarotSummaryTitle">塔罗小结</h3>
@@ -425,13 +427,10 @@
         <section class="share-card" aria-labelledby="shareTitle">
           <div>
             <h3 id="shareTitle">分享或打印</h3>
-            <p class="soft-hint">链接会把当前选择写进地址栏，不经过服务器。</p>
+            <p class="soft-hint">分享链接会把当前选择写进地址栏，不经过服务器。</p>
           </div>
           <div class="share-actions">
-            <button id="copyShareButton" class="button primary" type="button">复制分享链接</button>
             <button id="generateShareButton" class="button ghost" type="button">生成分享页</button>
-            <button id="printButton" class="button ghost" type="button">打印 / 存 PDF</button>
-            <p id="copyShareStatus" class="soft-hint" role="status" aria-live="polite"></p>
           </div>
         </section>
       </section>

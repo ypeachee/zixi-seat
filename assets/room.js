@@ -146,5 +146,144 @@
     return `${lines}<text class="${labelClass}" x="${labelX}" y="${labelY}">${label}</text>`;
   }
 
+
+  function compassPoint(radius, bearing) {
+    const radians = (bearing * Math.PI) / 180;
+    return {
+      x: 160 + radius * Math.sin(radians),
+      y: 160 - radius * Math.cos(radians)
+    };
+  }
+
+  function pointPair(point) {
+    return `${point.x.toFixed(2)} ${point.y.toFixed(2)}`;
+  }
+
+  function buildCompassResult(bestDir, faceDir, doorFacingDir, ranked) {
+    const bearings = {
+      北: 0, 东北: 45, 东: 90, 东南: 135,
+      南: 180, 西南: 225, 西: 270, 西北: 315
+    };
+    const cardinals = new Set(['北', '东', '南', '西']);
+    const ordered = Array.isArray(ranked) ? ranked.slice(0, 8) : [];
+    const rankByDir = new Map(ordered.map((item, index) => [item.dir, index]));
+    const scoreByDir = new Map(ordered.map((item) => [item.dir, item]));
+    const topDir = ordered[0] ? ordered[0].dir : bestDir;
+    const secondDir = ordered[1] ? ordered[1].dir : '';
+    const doorDir = OPPOSITE[doorFacingDir] || '';
+    const doorBearing = bearings[doorDir];
+    const faceBearing = Number.isFinite(bearings[faceDir]) ? bearings[faceDir] : 0;
+    const gridPositions = {
+      西北: [0, 0], 北: [1, 0], 东北: [2, 0],
+      西: [0, 1], 东: [2, 1],
+      西南: [0, 2], 南: [1, 2], 东南: [2, 2]
+    };
+    const gridLeft = 76;
+    const gridTop = 76;
+    const cell = 56;
+
+    const directionLabels = DIRS.map((dir) => {
+      const point = compassPoint(132, bearings[dir]);
+      const cardinalClass = cardinals.has(dir) ? ' compass-dir-label--cardinal' : '';
+      return `<text class="compass-dir-label${cardinalClass}" x="${point.x.toFixed(2)}" y="${point.y.toFixed(2)}">${dir}</text>`;
+    }).join('');
+
+    const ticks = DIRS.map((dir) => {
+      const inner = compassPoint(146, bearings[dir]);
+      const outer = compassPoint(154, bearings[dir]);
+      return `<line class="compass-tick" x1="${inner.x.toFixed(2)}" y1="${inner.y.toFixed(2)}" x2="${outer.x.toFixed(2)}" y2="${outer.y.toFixed(2)}"></line>`;
+    }).join('');
+
+    let doorMark = '';
+    if (Number.isFinite(doorBearing)) {
+      const anchor = compassPoint(150, doorBearing);
+      const radians = (doorBearing * Math.PI) / 180;
+      const tangent = { x: Math.cos(radians), y: Math.sin(radians) };
+      const radial = { x: Math.sin(radians), y: -Math.cos(radians) };
+      const start = { x: anchor.x + tangent.x * 12, y: anchor.y + tangent.y * 12 };
+      const end = { x: anchor.x - tangent.x * 12, y: anchor.y - tangent.y * 12 };
+      const control1 = { x: start.x - radial.x * 16, y: start.y - radial.y * 16 };
+      const control2 = { x: end.x - radial.x * 16, y: end.y - radial.y * 16 };
+      const shortInner = compassPoint(145, doorBearing);
+      const shortOuter = compassPoint(155, doorBearing);
+      const labelPoint = compassPoint(132, doorBearing);
+      const label = {
+        x: labelPoint.x + tangent.x * 18,
+        y: labelPoint.y + tangent.y * 18
+      };
+      doorMark = `
+        <path class="compass-door" d="M ${pointPair(start)} C ${pointPair(control1)} ${pointPair(control2)} ${pointPair(end)}"></path>
+        <line class="compass-door-tick" x1="${shortInner.x.toFixed(2)}" y1="${shortInner.y.toFixed(2)}" x2="${shortOuter.x.toFixed(2)}" y2="${shortOuter.y.toFixed(2)}"></line>
+        <text class="compass-door-label" x="${label.x.toFixed(2)}" y="${label.y.toFixed(2)}">门</text>
+      `;
+    }
+
+    // 箭头从「推荐落座格」出发指向面朝方向，而不是从盘心出发：
+    // 从盘心画会被读成"人坐在中间"，与九宫格里的"坐"打架。
+    const [seatColumn, seatRow] = gridPositions[topDir];
+    const seatCenter = {
+      x: gridLeft + seatColumn * cell + cell / 2,
+      y: gridTop + seatRow * cell + cell / 2,
+    };
+    const faceRadians = (faceBearing * Math.PI) / 180;
+    // 与 compassPoint 同一套取角：0° = 正北，y 轴向上为负
+    const faceTangent = { x: Math.sin(faceRadians), y: -Math.cos(faceRadians) };
+    const arrowLength = 48;
+    const arrowStart = { x: seatCenter.x + faceTangent.x * 18, y: seatCenter.y + faceTangent.y * 18 };
+    const arrowBase = { x: seatCenter.x + faceTangent.x * (arrowLength - 8), y: seatCenter.y + faceTangent.y * (arrowLength - 8) };
+    const arrowTip = { x: seatCenter.x + faceTangent.x * arrowLength, y: seatCenter.y + faceTangent.y * arrowLength };
+    const arrowShaftEnd = arrowBase;
+    const headLeft = { x: arrowBase.x + faceTangent.x * 4, y: arrowBase.y + faceTangent.y * 4 };
+    const headRight = { x: arrowBase.x - faceTangent.x * 4, y: arrowBase.y - faceTangent.y * 4 };
+
+    const cells = DIRS.map((dir) => {
+      const [column, row] = gridPositions[dir];
+      const x = gridLeft + column * cell;
+      const y = gridTop + row * cell;
+      const item = scoreByDir.get(dir);
+      const value = Number(item ? item.median : 0);
+      const rank = rankByDir.has(dir) ? rankByDir.get(dir) : 7;
+      const scoreText = `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`;
+      const isBest = dir === topDir;
+      const isSecond = dir === secondDir;
+      const classes = [
+        'compass-cell',
+        isBest ? 'compass-cell--best' : '',
+        isSecond ? 'compass-cell--second' : ''
+      ].filter(Boolean).join(' ');
+      const scoreClass = value <= -2 ? ' compass-cell-score--danger' : '';
+      return `
+        <g class="${classes}" style="--cell-delay:${rank * 40}ms">
+          <rect x="${x}" y="${y}" width="${cell}" height="${cell}"></rect>
+          ${isBest ? `<text class="compass-cell-seat" x="${x + cell / 2}" y="${y + 18}">坐</text>` : ''}
+          <text class="compass-cell-score${scoreClass}" x="${x + cell / 2}" y="${y + (isBest ? 39 : 34)}">${scoreText}</text>
+        </g>
+      `;
+    }).join('');
+
+    const centerCell = `
+      <g class="compass-cell compass-cell--center" style="--cell-delay:0ms">
+        <rect x="${gridLeft + cell}" y="${gridTop + cell}" width="${cell}" height="${cell}"></rect>
+      </g>
+    `;
+
+    return `
+      <svg class="result-compass" viewBox="0 0 320 320" role="img" aria-label="${escapeHTML(`坐 ${bestDir} 区，面朝 ${faceDir}`)}">
+        <title>罗盘九宫结果</title>
+        <circle class="compass-ring" cx="160" cy="160" r="150"></circle>
+        ${ticks}
+        ${doorMark}
+        ${directionLabels}
+        <line class="compass-face-line" x1="${arrowStart.x.toFixed(2)}" y1="${arrowStart.y.toFixed(2)}" x2="${arrowShaftEnd.x.toFixed(2)}" y2="${arrowShaftEnd.y.toFixed(2)}" data-bearing="${faceBearing}"></line>
+        <path class="compass-face-head" d="M ${pointPair(arrowTip)} L ${pointPair(headLeft)} L ${pointPair(headRight)} Z" data-bearing="${faceBearing}"></path>
+        ${cells}
+        ${centerCell}
+        <circle class="compass-center-disc" cx="160" cy="160" r="4"></circle>
+        <text class="compass-footnote" x="160" y="314">金色格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上</text>
+      </svg>
+    `;
+  }
+
   window.buildRoomSvg = buildRoomSvg;
+  window.buildCompassResult = buildCompassResult;
 })();
