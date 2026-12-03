@@ -612,6 +612,9 @@ body.share-page {
 
 .poster-signature {
   margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
   color: var(--accent);
   font-size: 56px;
   font-weight: 600;
@@ -620,7 +623,27 @@ body.share-page {
   opacity: 1;
 }
 
+/* 落款补上椅子单标：宽度是海报顶部标记（22px）的三倍 */
+.poster-signature-mark {
+  width: 66px;
+  height: auto;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* 椅子重心偏上，等比放大后需要多抬一点才是光学居中 */
+  transform: translateY(-4px);
+}
+
 .share-poster[data-format="landscape"] .poster-signature {
   margin: 0 0 8px;
+  gap: 10px;
   font-size: 32px;
+}
+
+.share-poster[data-format="landscape"] .poster-signature-mark {
+  width: 48px;
+  transform: translateY(-2px);
 }
