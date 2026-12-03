@@ -2020,8 +2020,8 @@
     const root = document.documentElement;
     const button = document.getElementById('themeToggle');
     if (!root.dataset.theme) {
-      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-      root.dataset.theme = prefersLight ? 'light' : 'dark';
+      // 默认深色：不跟随系统偏好，用户要浅色自己点右上角
+      root.dataset.theme = 'dark';
     }
     if (!button) return;
 
