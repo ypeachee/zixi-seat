@@ -18,7 +18,7 @@ body.share-page {
   box-sizing: border-box;
   margin: 0;
   padding: 24px 16px 48px;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: var(--font-sans);
 }
 
@@ -63,8 +63,10 @@ body.share-page {
 }
 
 .format-switch-button:disabled {
-  opacity: 0.44;
-  cursor: wait;
+  background: var(--bg-elev);
+  border-color: var(--border);
+  color: var(--text-3);
+  cursor: progress;
 }
 
 .share-error {
@@ -226,7 +228,6 @@ body.share-page {
   color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 16px;
-  letter-spacing: 0.12em;
   line-height: 1.4;
 }
 
@@ -334,14 +335,14 @@ body.share-page {
   height: 220px;
   padding: 4px;
   overflow: hidden;
-  background: #FFFFFF; /* allow-pure */
+  background: var(--qr-paper); /* allow-pure */
 }
 
 .poster-qr svg {
   display: block;
   width: 100%;
   height: 100%;
-  color: #000000; /* allow-pure */
+  color: var(--qr-ink); /* allow-pure */
 }
 
 .poster-url {
@@ -532,7 +533,7 @@ body.share-page {
     width: auto;
     min-height: 0;
     overflow: visible;
-    background: #FFFFFF; /* allow-pure */
+    background: var(--qr-paper); /* allow-pure */
   }
 
   body.share-page {
