@@ -174,6 +174,37 @@ def check_radius_tokens() -> None:
     report(not hits, "7. border radii use the approved scale", "; ".join(hits[:12]))
 
 
+def check_share_poster_contract() -> None:
+    text = read(ASSETS / "share.css")
+    clean = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    problems = []
+
+    required = {
+        "story padding": r'\.share-poster\[data-format="story"\]\s*\{[^}]*padding:\s*72px;',
+        "landscape padding": r'\.share-poster\[data-format="landscape"\]\s*\{[^}]*padding:\s*48px;',
+        "story conclusion": r'\.poster-conclusion h2\s*\{[^}]*font-size:\s*96px;',
+        "landscape conclusion": r'data-format="landscape"\]\s+\.poster-conclusion h2\s*\{[^}]*font-size:\s*64px;',
+        "story actions": r'\.poster-actions li\s*\{[^}]*font-size:\s*28px;',
+        "landscape actions": r'data-format="landscape"\]\s+\.poster-actions li\s*\{[^}]*font-size:\s*18px;',
+        "story QR": r'\.poster-qr\s*\{[^}]*width:\s*220px;[^}]*height:\s*220px;',
+        "landscape QR": r'data-format="landscape"\]\s+\.poster-qr\s*\{[^}]*width:\s*150px;[^}]*height:\s*150px;',
+        "story compass": r'\.poster-compass-wrap\s*\{[^}]*width:\s*640px;',
+        "landscape compass": r'data-format="landscape"\]\s+\.poster-compass-wrap\s*\{[^}]*width:\s*420px;',
+        "fit transform": r'transform:\s*scale\(var\(--fit\)\);',
+        "fit origin": r'transform-origin:\s*top left;',
+        "story print page": r'@page posterStory\s*\{[^}]*size:\s*A4 portrait;',
+        "landscape print page": r'@page posterLandscape\s*\{[^}]*size:\s*A4 landscape;',
+    }
+    for label, pattern in required.items():
+        if not re.search(pattern, clean, flags=re.DOTALL):
+            problems.append(f"missing {label}")
+    if "drop-shadow" in clean:
+        problems.append("share poster keeps a decorative shadow")
+    if "gradient" in clean or "backdrop-filter" in clean:
+        problems.append("share poster uses a forbidden decorative effect")
+
+    report(not problems, "8. share poster follows the M4 visual contract", "; ".join(problems))
+
 def main() -> int:
     check_decorative_effects()
     check_legacy_gold()
@@ -182,6 +213,7 @@ def main() -> int:
     check_single_accent()
     check_fonts_and_external_links()
     check_radius_tokens()
+    check_share_poster_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 

@@ -458,6 +458,84 @@ def check_tarot_picks_state() -> None:
     report(bool(ok), "12. tarot picks state and spread-length validation")
 
 
+def check_share_two_formats() -> None:
+    html = read_text(SHARE)
+    css = read_text(ASSETS / "share.css")
+    js = read_text(ASSETS / "share.js")
+    problems = []
+
+    html_requirements = (
+        'id="posterStage"',
+        'id="sharePoster"',
+        'data-format="story"',
+        'class="format-switch"',
+        'data-format-target="story"',
+        'data-format-target="landscape"',
+        'id="shareCompass"',
+        'id="siteQr"',
+    )
+    for token in html_requirements:
+        if token not in html:
+            problems.append(f"share.html missing {token}")
+
+    js_requirements = (
+        "const POSTER_FORMATS = {",
+        "story: { width: 1080, height: 1920 }",
+        "landscape: { width: 1200, height: 630 }",
+        "window.innerWidth < 768 ? 'story' : 'landscape'",
+        "window.requestAnimationFrame",
+        "getBoundingClientRect().width",
+        "Math.min(1, stageWidth / dimensions.width)",
+        "window.buildCompassResult(best.dir, faceDir, state.room.door, plan)",
+    )
+    for token in js_requirements:
+        if token not in js:
+            problems.append(f"share.js missing {token}")
+
+    css_requirements = (
+        'width: 1080px;',
+        'height: 1920px;',
+        'width: 1200px;',
+        'height: 630px;',
+        'transform: scale(var(--fit));',
+        'transform-origin: top left;',
+        'width: 220px;',
+        'height: 220px;',
+        'width: 150px;',
+        'height: 150px;',
+        'width: 640px;',
+        'width: 420px;',
+        '@page posterLandscape',
+        'size: A4 landscape;',
+    )
+    for token in css_requirements:
+        if token not in css:
+            problems.append(f"share.css missing {token}")
+
+    report(not problems, "13. share poster supports story and landscape formats", "; ".join(problems))
+
+
+def check_share_single_source() -> None:
+    js = read_text(ASSETS / "share.js")
+    problems = []
+    if "if (!location.hash.startsWith('#s=')) return state;" not in js:
+        problems.append("legacy #s= hash parser changed")
+    if "const parsed = JSON.parse(base64UrlDecode(location.hash.slice(3)));" not in js:
+        problems.append("legacy base64 hash decoder changed")
+    if "const ranked = scoreShichen(sc, day, state.birth, state.sex);" not in js:
+        problems.append("scoreShichen call changed")
+    if js.count("els.posterConclusion.innerHTML =") != 1:
+        problems.append("conclusion is not rendered from one source")
+    if js.count("els.posterMeta.textContent =") != 1:
+        problems.append("median is not rendered from one source")
+    if js.count("els.posterActions.innerHTML =") != 1:
+        problems.append("actions are not rendered from one source")
+    if "location.hash =" in js or "location.hash=" in js:
+        problems.append("format selection persists through location.hash")
+    if "window.buildRoomSvg" in js:
+        problems.append("share poster still renders the room grid")
+    report(not problems, "14. legacy hash links and single-source poster content", "; ".join(problems))
+
 def main() -> int:
     check_local_references()
     check_forbidden_resources()
@@ -470,6 +548,8 @@ def main() -> int:
     check_tarot_reveal_logic()
     check_room_state()
     check_tarot_picks_state()
+    check_share_two_formats()
+    check_share_single_source()
     print(f"DONE {FAILURES}")
     return FAILURES
 

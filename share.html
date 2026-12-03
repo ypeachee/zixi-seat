@@ -12,54 +12,48 @@
 </head>
 <body class="share-page">
   <div class="share-toolbar no-print">
+    <div class="format-switch" role="group" aria-label="海报版式">
+      <button id="formatStory" class="format-switch-button" type="button" data-format-target="story" aria-pressed="true">9:16</button>
+      <button id="formatLandscape" class="format-switch-button" type="button" data-format-target="landscape" aria-pressed="false">1200×630</button>
+    </div>
     <button id="printShare" class="button primary" type="button">打印 / 存 PDF</button>
   </div>
 
-  <main id="sharePoster" class="share-poster" aria-labelledby="shareSiteTitle">
-    <header class="poster-header">
-      <h1 id="shareSiteTitle">自习选位</h1>
-      <p id="posterRoom" class="poster-room">未命名自习室</p>
-      <p id="posterWhen" class="poster-when"></p>
-    </header>
+  <div id="posterStage" class="poster-stage" data-format="story">
+    <main id="sharePoster" class="share-poster" data-format="story" aria-labelledby="shareSiteTitle">
+      <header class="poster-header">
+        <p id="shareSiteTitle" class="poster-brand">自习选位</p>
+        <p id="posterRoom" class="poster-room">未命名自习室</p>
+        <p id="posterWhen" class="poster-when"></p>
+      </header>
 
-    <section class="poster-conclusion" aria-labelledby="posterConclusion">
-      <p class="poster-label">今日结论</p>
-      <h2 id="posterConclusion"></h2>
-      <p id="posterMeta" class="poster-meta"></p>
-      <p id="posterNote" class="poster-note"></p>
-    </section>
-
-    <div class="poster-grid">
-      <section class="poster-map" aria-labelledby="posterMapTitle">
-        <h3 id="posterMapTitle">房间九宫</h3>
-        <div id="shareRoomSvg" class="share-room-svg"></div>
+      <section class="poster-conclusion" aria-labelledby="posterConclusion">
+        <h2 id="posterConclusion"></h2>
+        <p id="posterMeta" class="poster-meta"></p>
       </section>
+
+      <section id="shareCompass" class="poster-compass-wrap" aria-label="全天方位罗盘"></section>
 
       <section class="poster-actions" aria-labelledby="posterActionsTitle">
-        <h3 id="posterActionsTitle">三条行动建议</h3>
+        <p id="posterActionsTitle" class="poster-section-label">行动建议</p>
         <ol id="posterActions"></ol>
-        <div id="posterTarot" class="poster-tarot" hidden>
-          <h3>塔罗</h3>
-          <div id="posterTarotRows"></div>
-        </div>
       </section>
-    </div>
 
-    <footer class="poster-footer">
-      <div>
-        <p class="poster-local-note">本页由浏览器本地生成，不含任何服务器数据</p>
-        <a class="button ghost poster-footer-button no-print" href="index.html">打开本站，自己测一次</a>
-        <p class="poster-disclaimer">术数只作参考。</p>
-      </div>
-      <div class="poster-qr-block">
-        <p class="poster-qr-label">扫码自己测一次</p>
-        <div id="siteQr" class="poster-qr" aria-label="本站二维码"></div>
-        <p id="siteUrl" class="poster-url"></p>
-      </div>
-    </footer>
-  </main>
+      <footer class="poster-footer">
+        <div class="poster-footer-copy">
+          <p class="poster-local-note">本页由浏览器本地生成。</p>
+          <p class="poster-disclaimer">术数只作参考。</p>
+        </div>
+        <div class="poster-qr-block">
+          <p class="poster-qr-label">扫码自己测一次</p>
+          <div id="siteQr" class="poster-qr" aria-label="本站二维码"></div>
+          <p id="siteUrl" class="poster-url"></p>
+        </div>
+      </footer>
+    </main>
+  </div>
 
-  <noscript><p class="noscript">这个页面需要启用 JavaScript 才能生成分享海报。</p></noscript>
+  <noscript><p class="noscript no-print">这个页面需要启用 JavaScript 才能生成分享海报。</p></noscript>
   <script src="data/seat.js"></script>
   <script src="data/tarot.js"></script>
   <script src="data/tarot-lore.js"></script>

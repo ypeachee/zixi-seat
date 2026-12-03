@@ -48,16 +48,21 @@
     9: { g: '离', 生气: '东', 延年: '北', 天医: '东南', 伏位: '南', 祸害: '东北', 六煞: '西南', 五鬼: '西', 绝命: '西北' }
   };
 
+  const POSTER_FORMATS = {
+    story: { width: 1080, height: 1920 },
+    landscape: { width: 1200, height: 630 }
+  };
+
   const els = {
+    posterStage: document.getElementById('posterStage'),
+    sharePoster: document.getElementById('sharePoster'),
+    shareCompass: document.getElementById('shareCompass'),
     posterRoom: document.getElementById('posterRoom'),
     posterWhen: document.getElementById('posterWhen'),
     posterConclusion: document.getElementById('posterConclusion'),
     posterMeta: document.getElementById('posterMeta'),
-    posterNote: document.getElementById('posterNote'),
-    shareRoomSvg: document.getElementById('shareRoomSvg'),
     posterActions: document.getElementById('posterActions'),
-    posterTarot: document.getElementById('posterTarot'),
-    posterTarotRows: document.getElementById('posterTarotRows'),
+    formatButtons: Array.from(document.querySelectorAll('[data-format-target]')),
     siteQr: document.getElementById('siteQr'),
     siteUrl: document.getElementById('siteUrl'),
     printShare: document.getElementById('printShare')
@@ -364,6 +369,11 @@
     }).sort((a, b) => (b.median - a.median) || (b.min - a.min));
   }
 
+  function signedFixed(value) {
+    const number = Number(value);
+    return number >= 0 ? `+${number.toFixed(1)}` : `−${Math.abs(number).toFixed(1)}`;
+  }
+
   function render() {
     if (!SEAT_DATA || !TAROT_DATA) {
       els.posterConclusion.textContent = '数据文件未能加载';
@@ -384,17 +394,14 @@
     const opposite = { 北: '南', 南: '北', 东: '西', 西: '东', 东北: '西南', 西南: '东北', 东南: '西北', 西北: '东南' };
     const faceDir = second.median > 0 ? second.dir : (opposite[best.dir] || best.dir);
     const roomName = state.room.name || '未命名自习室';
-    const range = timeRange(sc.h);
     const relative = relativeDirection(best.dir, state.room.door);
 
     els.posterRoom.textContent = roomName;
     els.posterWhen.textContent = `${state.date} · 全天（辰–戌 07:00–21:00）`;
-    els.posterConclusion.innerHTML = `坐<strong>${escapeHTML(best.dir)}</strong>区，面朝<strong>${escapeHTML(faceDir)}</strong>`;
-    els.posterMeta.textContent = `${day.gz}日 · 7 个时段中位 ${best.median.toFixed(1)} 分`;
-    els.posterNote.textContent = windowNote(best.dir, state.room.wins, ranked)
-      + `（最低 ${best.min.toFixed(1)}，最高 ${best.max.toFixed(1)}）`;
-    els.shareRoomSvg.innerHTML = window.buildRoomSvg
-      ? window.buildRoomSvg(best.dir, faceDir, state.room.door, state.room.wins)
+    els.posterConclusion.innerHTML = `坐 <strong>${escapeHTML(best.dir)}</strong> 区 · 面朝 <strong>${escapeHTML(faceDir)}</strong>`;
+    els.posterMeta.textContent = `全天中位 ${signedFixed(best.median)}`;
+    els.shareCompass.innerHTML = window.buildCompassResult
+      ? window.buildCompassResult(best.dir, faceDir, state.room.door, plan)
       : '';
 
     const actions = [
@@ -406,20 +413,6 @@
       .map((action) => `<li>${escapeHTML(truncate(action, 40))}</li>`)
       .join('');
 
-    const cards = tarotCardsForState(state);
-    if (cards.length) {
-      els.posterTarot.hidden = false;
-      els.posterTarotRows.innerHTML = cards.slice(0, 5).map((card) => `
-        <p class="poster-tarot-row">
-          <span>${escapeHTML(card.position)}</span>
-          <span>${escapeHTML(card.name)} · ${escapeHTML(card.orientation)}</span>
-        </p>
-      `).join('');
-    } else {
-      els.posterTarot.hidden = true;
-      els.posterTarotRows.innerHTML = '';
-    }
-
     if (window.SITE_QR && window.SITE_QR.startsWith('<svg')) {
       els.siteQr.innerHTML = window.SITE_QR;
     } else {
@@ -428,9 +421,47 @@
     els.siteUrl.textContent = window.SITE_URL || '';
   }
 
+  function defaultPosterFormat() {
+    return window.innerWidth < 768 ? 'story' : 'landscape';
+  }
+
+  function updateStageFit() {
+    const format = els.sharePoster.dataset.format || 'story';
+    const dimensions = POSTER_FORMATS[format] || POSTER_FORMATS.story;
+    const stageWidth = els.posterStage.getBoundingClientRect().width;
+    const fit = Math.min(1, stageWidth / dimensions.width);
+    els.posterStage.style.setProperty('--fit', String(fit));
+    els.posterStage.style.height = `${dimensions.height * fit}px`;
+  }
+
+  let resizeFrame = 0;
+  function scheduleStageFit() {
+    if (resizeFrame) return;
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = 0;
+      updateStageFit();
+    });
+  }
+
+  function selectPosterFormat(format) {
+    if (!POSTER_FORMATS[format]) return;
+    els.sharePoster.dataset.format = format;
+    els.posterStage.dataset.format = format;
+    els.formatButtons.forEach((button) => {
+      const selected = button.dataset.formatTarget === format;
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    updateStageFit();
+  }
+
   function initialize() {
     render();
+    selectPosterFormat(defaultPosterFormat());
+    els.formatButtons.forEach((button) => {
+      button.addEventListener('click', () => selectPosterFormat(button.dataset.formatTarget));
+    });
     els.printShare.addEventListener('click', () => window.print());
+    window.addEventListener('resize', scheduleStageFit, { passive: true });
   }
 
   initialize();
