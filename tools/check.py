@@ -627,6 +627,223 @@ def check_m6_disclosure_contract() -> None:
     report(not problems, "16. M6 hero disclosure and radius contract", "; ".join(problems))
 
 
+def m7_pure_block(source: str) -> str:
+    start_marker = "  // M7_PURE_START\n"
+    end_marker = "  // M7_PURE_END\n"
+    start = source.index(start_marker) + len(start_marker)
+    end = source.index(end_marker)
+    return source[start:end]
+
+
+def m7_context(seat: dict[str, Any], date: str, shichen: str, room: dict[str, Any]) -> dict[str, Any]:
+    day = seat["days"][date]
+    sc = day["shichen"][shichen]
+    palaces: dict[str, dict[str, Any]] = {}
+    for row in sc["p"]:
+        direction = seat["meta"]["palace_dirs"].get(str(row[0]))
+        if direction:
+            palaces[direction] = {"door": row[1], "star": row[2], "stem": row[3], "god": row[4]}
+    scores = score_palaces(seat, day, sc)
+    ranked = [{"dir": direction, "score": score, "info": palaces.get(direction, {})} for direction, score in scores]
+
+    slots = list(day["shichen"])
+    medians = []
+    for direction in DIRS:
+        values = sorted(
+            dict(score_palaces(seat, day, day["shichen"][slot]))[direction]
+            for slot in slots
+        )
+        medians.append((direction, values[len(values) // 2], values[0]))
+    plan = sorted(medians, key=lambda item: (-item[1], -item[2], DIRS.index(item[0])))
+    return {
+        "ranked": ranked,
+        "palaces": palaces,
+        "bestDir": plan[0][0],
+        "faceDir": plan[1][0],
+        "room": room,
+        "day": {"gz": day["gz"], "jianchu": day["jianchu"]},
+    }
+
+
+M7_GOOD_DOORS = {"开门", "休门", "生门"}
+M7_BAD_DOORS = {"死门", "惊门", "伤门"}
+M7_LUCK_ROWS = (
+    ({"甲", "乙"}, "木", "青绿", "#4F6B3A", "米白", "一盆小绿植"),
+    ({"丙", "丁"}, "火", "朱红", "#A33A2A", "暖黄", "红色杯子"),
+    ({"戊", "己"}, "土", "赭黄", "#8A6417", "燕麦色", "陶杯"),
+    ({"庚", "辛"}, "金", "冷白", "#C9C3B2", "深灰", "金属笔"),
+    ({"壬", "癸"}, "水", "深蓝", "#205EA6", "墨黑", "水杯"),
+)
+
+
+def m7_door_kind(door: str) -> str:
+    if door in M7_GOOD_DOORS:
+        return "good"
+    if door in M7_BAD_DOORS:
+        return "bad"
+    return "neutral"
+
+
+def m7_luck(day_gz: str) -> dict[str, str]:
+    stem = str(day_gz or "")[:1]
+    row = next((candidate for candidate in M7_LUCK_ROWS if stem in candidate[0]), M7_LUCK_ROWS[4])
+    return {"element": row[1], "primary": row[2], "color": row[3], "partner": row[4], "item": row[5]}
+
+
+def m7_advice_output(ctx: dict[str, Any]) -> dict[str, Any]:
+    room = ctx.get("room") or {}
+    ranked = ctx.get("ranked") or []
+    palaces = ctx.get("palaces") or {}
+    fallback_dir = ctx.get("bestDir") if ctx.get("bestDir") in DIRS else (ctx.get("faceDir") if ctx.get("faceDir") in DIRS else "北")
+
+    def door_for(direction: str) -> str:
+        return str((palaces.get(direction) or {}).get("door") or "")
+
+    good_ranked = [item for item in ranked if m7_door_kind(door_for(item["dir"])) == "good"]
+    bad_ranked = [item for item in ranked if m7_door_kind(door_for(item["dir"])) == "bad"]
+    top_good = good_ranked[0] if good_ranked else (ranked[0] if ranked else {"dir": fallback_dir})
+    worst_bad = bad_ranked[-1] if bad_ranked else (ranked[-1] if ranked else top_good)
+
+    water_dir = room.get("water") if room.get("water") in DIRS else ""
+    if water_dir:
+        door = door_for(water_dir)
+        kind = m7_door_kind(door)
+        if kind == "good":
+            water_advice = f"去{water_dir}方接水，顺路把眼睛从屏幕上挪开3分钟"
+        elif kind == "bad":
+            water_advice = f"{water_dir}方是{door}，接水速去速回；想透口气绕到{top_good['dir']}站一会儿"
+        else:
+            water_advice = f"去{water_dir}方接水，速去速回；透气绕到{top_good['dir']}。"
+    else:
+        water_advice = f"接水去{top_good['dir']}，那里是{door_for(top_good['dir']) or '吉门'}"
+
+    toilet_dir = room.get("toilet") if room.get("toilet") in DIRS else ""
+    if toilet_dir:
+        door = door_for(toilet_dir)
+        kind = m7_door_kind(door)
+        if kind == "good":
+            toilet_advice = f"卫生间在{toilet_dir}（{door}），速去速回，别在里面刷手机"
+        elif kind == "bad":
+            toilet_advice = f"{toilet_dir}侧是{door}，如厕去这儿没关系，速去速回别久待"
+        else:
+            toilet_advice = f"卫生间在{toilet_dir}（{door or '中性门'}），速去速回，别停留"
+    else:
+        toilet_advice = f"要去卫生间就挑{worst_bad['dir']}方向的，{door_for(worst_bad['dir']) or '中性门'}位不碍事"
+
+    wins = [direction for direction in (room.get("wins") or []) if direction in DIRS]
+    window_entry = next((item for item in ranked if item["dir"] in wins), {"dir": wins[0]} if wins else None)
+    if window_entry:
+        window_door = door_for(window_entry["dir"])
+        if m7_door_kind(window_door) == "bad":
+            outdoor_advice = f"{window_entry['dir']}窗边是{window_door}，下楼往{top_good['dir']}走3分钟再回来"
+        else:
+            outdoor_advice = f"站到{window_entry['dir']}侧窗边透气 2 分钟，眼睛看远处，别掏手机"
+    else:
+        outdoor_advice = f"下楼往{top_good['dir']}走3分钟再回来；出不去就站{top_good['dir']}侧窗边"
+
+    stand_advice = f"困到看不进去时，去{top_good['dir']}侧站 2 分钟再回来，别用刷手机当休息"
+    jianchu = str((ctx.get("day") or {}).get("jianchu") or "").strip()
+    day_reminder = ""
+    if jianchu:
+        if jianchu in {"除", "满", "定", "成", "开"}:
+            day_reminder = f"今天{jianchu}日，去{top_good['dir']}区把最难的科目放上午。"
+        else:
+            day_reminder = f"今天{jianchu}日，在{top_good['dir']}区按原计划推进就好。"
+    return {
+        "items": [water_advice, toilet_advice, outdoor_advice, stand_advice],
+        "dayReminder": day_reminder,
+        "luck": m7_luck((ctx.get("day") or {}).get("gz", "")),
+    }
+
+
+def check_m7_input_and_payload_contract() -> None:
+    index = read_text(INDEX)
+    share = read_text(SHARE)
+    app = read_text(ASSETS / "app.js")
+    share_js = read_text(ASSETS / "share.js")
+    problems = []
+    for control_id in ("toiletSelect", "waterSelect"):
+        if f'id="{control_id}"' not in index:
+            problems.append(f"missing {control_id}")
+    for direction in DIRS:
+        if f'<option value="{direction}">{direction}</option>' not in index:
+            problems.append(f"missing select option {direction}")
+            break
+    if '<option value="">不确定</option>' not in index:
+        problems.append("uncertain option is not the default")
+    if "toilet: null,\n      water: null" not in app:
+        problems.append("app room state lacks nullable toilet/water")
+    if "toilet: state.room.toilet,\n        water: state.room.water" not in app:
+        problems.append("share snapshot omits toilet/water")
+    if "toilet: DIRS.includes(parsed.room.toilet) ? parsed.room.toilet : null" not in app:
+        problems.append("app legacy payload does not default toilet to null")
+    if "water: DIRS.includes(parsed.room.water) ? parsed.room.water : null" not in app:
+        problems.append("app legacy payload does not default water to null")
+    if "toilet: DIRS.includes(room.toilet) ? room.toilet : null" not in share_js:
+        problems.append("poster legacy payload does not default toilet to null")
+    if "water: DIRS.includes(room.water) ? room.water : null" not in share_js:
+        problems.append("poster legacy payload does not default water to null")
+    phrase = "生活动作与幸运色按当日盘面的八门吉凶和日干五行给出，只作行为提示与仪式感，不是科学建议。"
+    if phrase not in index:
+        problems.append("M7 method disclaimer missing")
+    if 'id="posterLuck"' not in share:
+        problems.append("poster lucky line target missing")
+    report(not problems, "17. M7 optional room fields, payload compatibility, and disclaimer", "; ".join(problems))
+
+
+def check_m7_advice_and_luck() -> None:
+    try:
+        seat = parse_window_json("seat.js", "SEAT_DATA")
+        app = read_text(ASSETS / "app.js")
+        share_js = read_text(ASSETS / "share.js")
+        app_block = m7_pure_block(app)
+        share_block = m7_pure_block(share_js)
+        fixed_ctx = m7_context(seat, "2026-12-03", "辰", {"toilet": "西", "water": "东", "wins": ["南"]})
+        fallback_ctx = m7_context(seat, "2026-12-03", "辰", {"toilet": None, "water": None, "wins": []})
+        fixed = m7_advice_output(fixed_ctx)
+        fallback = m7_advice_output(fallback_ctx)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+        report(False, "18. M7 concrete advice generation", str(error))
+        report(False, "19. M7 blank-field direction fallback", str(error))
+        return
+
+    directions = tuple(DIRS)
+    items = fixed.get("items", [])
+    fixed_ok = (
+        isinstance(items, list)
+        and len(items) == 4
+        and all(len(str(item)) <= 40 and any(direction in str(item) for direction in directions) for item in items)
+        and "东" in items[0] and "接水" in items[0]
+        and "西" in items[1] and "如厕" in items[1]
+        and "南" in items[2] and "分钟" in items[2]
+        and "今天建日" in fixed.get("dayReminder", "")
+        and fixed.get("luck", {}).get("element") == "金"
+        and fixed.get("luck", {}).get("primary") == "冷白"
+        and fixed.get("luck", {}).get("item") == "金属笔"
+    )
+    report(fixed_ok, "18. M7 concrete advice generation", " | ".join(items))
+
+    fallback_items = fallback.get("items", [])
+    fallback_ok = (
+        len(fallback_items) == 4
+        and all(any(direction in str(item) for direction in directions) for item in fallback_items)
+        and "分钟" in fallback_items[2]
+        and bool(fallback.get("dayReminder"))
+        and app_block == share_block
+        and "function buildLifeAdvice(ctx)" in app_block
+        and "function buildLuck(dayGz)" in app_block
+        and "顺路把眼睛从屏幕上挪开3分钟" in app_block
+        and "窗边透气 2 分钟" in app_block
+        and "lifeAdvice.items" in app
+        and "lifeAdvice.items" in share_js
+        and "今日幸运色" in share_js
+        and "幸运物" in share_js
+        and "renderLuckRow(lifeAdvice.luck)" in app
+    )
+    report(fallback_ok, "19. M7 blank-field direction fallback and shared copy", " | ".join(fallback_items))
+
+
+
 def main() -> int:
     check_local_references()
     check_forbidden_resources()
@@ -643,6 +860,8 @@ def main() -> int:
     check_share_single_source()
     check_m5_polish_contract()
     check_m6_disclosure_contract()
+    check_m7_input_and_payload_contract()
+    check_m7_advice_and_luck()
     print(f"DONE {FAILURES}")
     return FAILURES
 

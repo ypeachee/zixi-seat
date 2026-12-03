@@ -80,11 +80,121 @@
     ]
   };
 
+  // M7_PURE_START
+  const M7_DIRECTIONS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+  const M7_GOOD_DOORS = new Set(['开门', '休门', '生门']);
+  const M7_BAD_DOORS = new Set(['死门', '惊门', '伤门']);
+  const M7_LUCK_ROWS = [
+    { stems: ['甲', '乙'], element: '木', primary: '青绿', color: '#4F6B3A', partner: '米白', item: '一盆小绿植' },
+    { stems: ['丙', '丁'], element: '火', primary: '朱红', color: '#A33A2A', partner: '暖黄', item: '红色杯子' },
+    { stems: ['戊', '己'], element: '土', primary: '赭黄', color: '#8A6417', partner: '燕麦色', item: '陶杯' },
+    { stems: ['庚', '辛'], element: '金', primary: '冷白', color: '#C9C3B2', partner: '深灰', item: '金属笔' },
+    { stems: ['壬', '癸'], element: '水', primary: '深蓝', color: '#205EA6', partner: '墨黑', item: '水杯' }
+  ];
+
+  function m7DoorKind(door) {
+    if (M7_GOOD_DOORS.has(door)) return 'good';
+    if (M7_BAD_DOORS.has(door)) return 'bad';
+    return 'neutral';
+  }
+
+  function buildLuck(dayGz) {
+    const stem = Array.from(String(dayGz || ''))[0] || '';
+    const row = M7_LUCK_ROWS.find((candidate) => candidate.stems.includes(stem));
+    return { ...(row || M7_LUCK_ROWS[4]) };
+  }
+
+  function buildLifeAdvice(ctx) {
+    const room = ctx.room || {};
+    const ranked = Array.isArray(ctx.ranked) ? ctx.ranked : [];
+    const palaces = ctx.palaces || {};
+    const fallbackDir = M7_DIRECTIONS.includes(ctx.bestDir)
+      ? ctx.bestDir
+      : (M7_DIRECTIONS.includes(ctx.faceDir) ? ctx.faceDir : '北');
+    const doorFor = (dir) => {
+      const palace = palaces[dir] || {};
+      const rankedItem = ranked.find((item) => item && item.dir === dir);
+      return palace.door || (rankedItem && rankedItem.info ? rankedItem.info.door : '');
+    };
+    const goodRanked = ranked.filter((item) => m7DoorKind(doorFor(item.dir)) === 'good');
+    const badRanked = ranked.filter((item) => m7DoorKind(doorFor(item.dir)) === 'bad');
+    const topGood = goodRanked[0] || ranked[0] || { dir: fallbackDir };
+    const worstBad = badRanked.length ? badRanked[badRanked.length - 1] : (ranked[ranked.length - 1] || topGood);
+
+    const waterDir = M7_DIRECTIONS.includes(room.water) ? room.water : '';
+    let waterAdvice;
+    if (waterDir) {
+      const door = doorFor(waterDir);
+      const kind = m7DoorKind(door);
+      if (kind === 'good') {
+        waterAdvice = `去${waterDir}方接水，顺路把眼睛从屏幕上挪开3分钟`;
+      } else if (kind === 'bad') {
+        waterAdvice = `${waterDir}方是${door}，接水速去速回；想透口气绕到${topGood.dir}站一会儿`;
+      } else {
+        waterAdvice = `去${waterDir}方接水，速去速回；透气绕到${topGood.dir}。`;
+      }
+    } else {
+      waterAdvice = `接水去${topGood.dir}，那里是${doorFor(topGood.dir) || '吉门'}`;
+    }
+
+    const toiletDir = M7_DIRECTIONS.includes(room.toilet) ? room.toilet : '';
+    let toiletAdvice;
+    if (toiletDir) {
+      const door = doorFor(toiletDir);
+      const kind = m7DoorKind(door);
+      if (kind === 'good') {
+        toiletAdvice = `卫生间在${toiletDir}（${door}），速去速回，别在里面刷手机`;
+      } else if (kind === 'bad') {
+        toiletAdvice = `${toiletDir}侧是${door}，如厕去这儿没关系，速去速回别久待`;
+      } else {
+        toiletAdvice = `卫生间在${toiletDir}（${door || '中性门'}），速去速回，别停留`;
+      }
+    } else {
+      toiletAdvice = `要去卫生间就挑${worstBad.dir}方向的，${doorFor(worstBad.dir) || '中性门'}位不碍事`;
+    }
+
+    const wins = Array.isArray(room.wins)
+      ? room.wins.filter((dir) => M7_DIRECTIONS.includes(dir))
+      : [];
+    const windowEntry = ranked.find((item) => item && wins.includes(item.dir))
+      || (wins.length ? { dir: wins[0] } : null);
+    let outdoorAdvice;
+    if (windowEntry) {
+      const windowDoor = doorFor(windowEntry.dir);
+      if (m7DoorKind(windowDoor) === 'bad') {
+        outdoorAdvice = `${windowEntry.dir}窗边是${windowDoor}，下楼往${topGood.dir}走3分钟再回来`;
+      } else {
+        outdoorAdvice = `站到${windowEntry.dir}侧窗边透气 2 分钟，眼睛看远处，别掏手机`;
+      }
+    } else {
+      outdoorAdvice = `下楼往${topGood.dir}走3分钟再回来；出不去就站${topGood.dir}侧窗边`;
+    }
+
+    const standAdvice = `困到看不进去时，去${topGood.dir}侧站 2 分钟再回来，别用刷手机当休息`;
+    const jianchu = String((ctx.day && ctx.day.jianchu) || '').trim();
+    const favorableDays = ['除', '满', '定', '成', '开'];
+    let dayReminder = '';
+    if (jianchu) {
+      dayReminder = favorableDays.includes(jianchu)
+        ? `今天${jianchu}日，去${topGood.dir}区把最难的科目放上午。`
+        : `今天${jianchu}日，在${topGood.dir}区按原计划推进就好。`;
+    }
+
+    return {
+      items: [waterAdvice, toiletAdvice, outdoorAdvice, standAdvice],
+      dayReminder,
+      luck: buildLuck(ctx.day && ctx.day.gz)
+    };
+  }
+  // M7_PURE_END
+
   const els = {
     roomNameInput: document.getElementById('roomNameInput'),
     citySelect: document.getElementById('citySelect'),
     longitudeInput: document.getElementById('longitudeInput'),
     doorSelect: document.getElementById('doorSelect'),
+    toiletSelect: document.getElementById('toiletSelect'),
+    waterSelect: document.getElementById('waterSelect'),
     winChoices: document.getElementById('winChoices'),
     clearWins: document.getElementById('clearWins'),
     needChips: document.getElementById('needChips'),
@@ -125,6 +235,8 @@
     conclusionNote: document.getElementById('conclusionNote'),
     roomSvgWrap: document.getElementById('roomSvgWrap'),
     actionList: document.getElementById('actionList'),
+    dayNote: document.getElementById('dayNote'),
+    luckRow: document.getElementById('luckRow'),
     scoreBars: document.getElementById('scoreBars'),
     tarotSummaryWrap: document.getElementById('tarotSummaryWrap'),
     tarotSummary: document.getElementById('tarotSummary'),
@@ -160,6 +272,8 @@
       lon: null,
       door: '',
       wins: [],
+      toilet: null,
+      water: null,
       type: 'small',
       needs: []
     },
@@ -273,6 +387,8 @@
     state.room.lon = els.longitudeInput.value !== '' && Number.isFinite(longitude) ? longitude : null;
     state.room.door = els.doorSelect.value;
     state.room.wins = selectedWinsFromUI();
+    state.room.toilet = DIRS.includes(els.toiletSelect.value) ? els.toiletSelect.value : null;
+    state.room.water = DIRS.includes(els.waterSelect.value) ? els.waterSelect.value : null;
     state.room.type = selectedRoomType();
     state.room.needs = selectedNeedsFromUI();
     state.birth = els.birthYearInput.value.trim();
@@ -1298,6 +1414,21 @@
     return { ranked, slots };
   }
 
+  function renderLuckRow(luck) {
+    if (!els.luckRow) return;
+    if (!luck || !luck.color) {
+      els.luckRow.hidden = true;
+      els.luckRow.innerHTML = '';
+      return;
+    }
+    els.luckRow.hidden = false;
+    els.luckRow.style.setProperty('--luck-color', luck.color);
+    els.luckRow.innerHTML = `
+      <span class="luck-chip"><i class="luck-dot" aria-hidden="true"></i>幸运色 ${escapeHTML(luck.primary)}</span>
+      <span class="luck-chip luck-chip--item">幸运物 ${escapeHTML(luck.item)}</span>
+    `;
+  }
+
   function renderResult() {
     syncRoomState();
     const day = SEAT_DATA.days[state.date];
@@ -1328,21 +1459,19 @@
     renderAnalysis(day, sc, slotRanked, best);
 
 
-    const relative = relativeDirection(best.dir, state.room.door);
-    const wants = preferenceAdvice(best.dir, state.room.wins, state.room.needs, slotRanked);
-    const firstSlot = plan.slots[0];
-    const openRange = timeRange(day.shichen[firstSlot].h);
-    const startAt = openRange.split('–')[0];
-    const weakSlots = plan.slots.filter((name) => best.values[name] < 1.5);
-    const swapAdvice = weakSlots.length
-      ? `${weakSlots.join('、')}时该区偏弱（低到 ${formatScore(best.min)}）；这几个时段里如果明显走神，可在「分时段查看」里看当段最高方位，临时挪一次，其余时间不用动。`
-      : '七个时段的分数都在 1.5 分以上，一天不用换座位。';
-    const actions = [
-      `进门时你面朝${state.room.door}（门在背后），向${relative}走到${best.dir}区；坐下后面朝${faceDir}。${roomTypeAdvice(state.room.type, best.dir)}`,
-      `这是全天座位，不用随时辰挪动。${shiftClock(startAt, -15)}–${shiftClock(startAt, -10)} 到、${startAt} 前坐定即可（均为北京时间）。${wants.join('')}`,
-      swapAdvice
-    ];
-    els.actionList.innerHTML = actions.map((action) => `<li>${escapeHTML(action)}</li>`).join('');
+    const palaces = Object.fromEntries(slotRanked.map((item) => [item.dir, item.info || {}]));
+    const lifeAdvice = buildLifeAdvice({
+      ranked: slotRanked,
+      palaces,
+      bestDir: best.dir,
+      faceDir,
+      room: state.room,
+      day
+    });
+    els.actionList.innerHTML = lifeAdvice.items.map((action) => `<li>${escapeHTML(action)}</li>`).join('');
+    els.dayNote.hidden = !lifeAdvice.dayReminder;
+    els.dayNote.textContent = lifeAdvice.dayReminder;
+    renderLuckRow(lifeAdvice.luck);
 
     const values = plan.ranked.map((item) => item.median);
     const min = Math.min(...values);
@@ -1392,6 +1521,8 @@
         lon: state.room.lon,
         door: state.room.door,
         wins: state.room.wins.slice(),
+        toilet: state.room.toilet,
+        water: state.room.water,
         type: state.room.type,
         needs: state.room.needs.slice()
       },
@@ -1481,6 +1612,8 @@
     els.citySelect.value = state.room.city;
     els.longitudeInput.value = state.room.lon === null ? '' : String(state.room.lon);
     els.doorSelect.value = state.room.door;
+    els.toiletSelect.value = state.room.toilet || '';
+    els.waterSelect.value = state.room.water || '';
     els.winChoices.querySelectorAll('[data-win]').forEach((button) => {
       button.setAttribute('aria-pressed', state.room.wins.includes(button.dataset.win) ? 'true' : 'false');
     });
@@ -1518,6 +1651,8 @@
         lon: Number.isFinite(requestedLon) && requestedLon >= -180 && requestedLon <= 180 ? requestedLon : null,
         door: DIRS.includes(parsed.room.door) ? parsed.room.door : '',
         wins,
+        toilet: DIRS.includes(parsed.room.toilet) ? parsed.room.toilet : null,
+        water: DIRS.includes(parsed.room.water) ? parsed.room.water : null,
         type: ROOM_TYPES.includes(parsed.room.type) ? parsed.room.type : 'small',
         needs: Array.isArray(parsed.room.needs)
           ? parsed.room.needs.filter((need, index, list) => NEED_ORDER.includes(need) && list.indexOf(need) === index)
@@ -1600,7 +1735,7 @@
       validateStep1(false);
     });
 
-    [els.roomNameInput, els.longitudeInput, els.doorSelect, els.birthYearInput, els.sexSelect].forEach((control) => {
+    [els.roomNameInput, els.longitudeInput, els.doorSelect, els.toiletSelect, els.waterSelect, els.birthYearInput, els.sexSelect].forEach((control) => {
       control.addEventListener('input', () => {
         renderSolarTime();
         validateStep1(false);
@@ -1916,5 +2051,7 @@
     }
   }
 
+  window.buildLifeAdvice = buildLifeAdvice;
+  window.buildLuck = buildLuck;
   initialize();
 })();

@@ -259,6 +259,29 @@ body.share-page {
   line-height: 1.8;
 }
 
+.poster-luck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  color: var(--text-2);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.poster-luck strong {
+  color: var(--luck-color, var(--text));
+  font-weight: 600;
+}
+
+.poster-luck-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--luck-color, var(--text));
+}
+
 .poster-footer {
   grid-area: footer;
   display: flex;
@@ -412,6 +435,11 @@ body.share-page {
 
 .share-poster[data-format="landscape"] .poster-actions li::before {
   line-height: 1.6;
+}
+
+.share-poster[data-format="landscape"] .poster-luck {
+  margin-top: 12px;
+  font-size: 14px;
 }
 
 .share-poster[data-format="landscape"] .poster-footer {

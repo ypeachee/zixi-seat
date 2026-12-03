@@ -3191,6 +3191,42 @@ body[data-step="4"] .page-shell {
   margin-bottom: 16px;
 }
 
+.day-note {
+  margin: 16px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.luck-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.luck-chip {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--luck-color, var(--text));
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.luck-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--luck-color, var(--text));
+}
+
 .score-details,
 .analysis-details {
   margin-top: 48px;

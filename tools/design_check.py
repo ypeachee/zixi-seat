@@ -19,10 +19,11 @@ ALLOWED_HEX = {
     "0e0d0c", "141210", "1a1714", "2a2622", "3b342c", "ede6d8",
     "a79f92", "8a8377", "d8a657", "191307", "c4573f", "f7f4e6",
     "fbf8ec", "e2ded0", "c9c3b2", "14130f", "5c574d", "767061",
-    "8a6417", "b03a24",
+    "8a6417", "b03a24", "4f6b3a", "a33a2a",
 }
 PURE_HEX = {"ffffff", "000000"}
 APPROVED_ACCENT_HEX = {"205ea6", "4385be", "d8a657", "8a6417"}
+M7_LUCK_HEX = {"4f6b3a", "a33a2a", "8a6417", "c9c3b2", "205ea6"}
 ALLOWED_RADII = {8, 12, 16, 24, 40}
 SPACING_PROPERTY = re.compile(
     r"^(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left)(?:-(?:top|right|bottom|left))?$",
@@ -290,6 +291,41 @@ def check_m6_contract() -> None:
     report(not problems, "10. M6 disclosure, type, radius, and spacing contract", "; ".join(problems))
 
 
+def check_m7_luck_contract() -> None:
+    app_css = read(ASSETS / "app.css")
+    share_css = read(ASSETS / "share.css")
+    app_js = read(ASSETS / "app.js")
+    share_js = read(ASSETS / "share.js")
+    problems = []
+
+    missing_allowlist = sorted(M7_LUCK_HEX - ALLOWED_HEX)
+    if missing_allowlist:
+        problems.append(f"luck colors missing from content allowlist: {', '.join(missing_allowlist)}")
+    for source in (app_js, share_js):
+        js_colors = {match.group(1)[1:].lower() for match in re.finditer(r"color:\s*'(#[0-9a-fA-F]{6})'", source)}
+        if js_colors != M7_LUCK_HEX:
+            problems.append(f"luck palette drift: {sorted(js_colors)}")
+        if "--accent: #4F6B3A" in source or "--accent: #A33A2A" in source:
+            problems.append("luck color became a new accent")
+
+    for name, css in (("app.css", app_css), ("share.css", share_css)):
+        if f"--accent: #4F6B3A" in css or f"--accent: #A33A2A" in css:
+            problems.append(f"{name}: luck color became a new accent")
+
+    required = (
+        (app_css, ".luck-row {", "result luck row"),
+        (app_css, ".luck-dot {\n  width: 8px;\n  height: 8px;", "result 8px dot"),
+        (share_css, ".poster-luck {", "poster luck line"),
+        (share_css, ".poster-luck-dot {\n  width: 8px;\n  height: 8px;", "poster 8px dot"),
+    )
+    for css, needle, label in required:
+        if needle not in css:
+            problems.append(f"missing {label}")
+
+    report(not problems, "11. M7 luck colors stay content-only and use 8px dots", "; ".join(problems))
+
+
+
 def main() -> int:
     check_decorative_effects()
     check_legacy_gold()
@@ -301,6 +337,7 @@ def main() -> int:
     check_share_poster_contract()
     check_m5_accessibility_contract()
     check_m6_contract()
+    check_m7_luck_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 

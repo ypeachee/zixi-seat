@@ -61,6 +61,114 @@
     9: { g: '离', 生气: '东', 延年: '北', 天医: '东南', 伏位: '南', 祸害: '东北', 六煞: '西南', 五鬼: '西', 绝命: '西北' }
   };
 
+  // M7_PURE_START
+  const M7_DIRECTIONS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+  const M7_GOOD_DOORS = new Set(['开门', '休门', '生门']);
+  const M7_BAD_DOORS = new Set(['死门', '惊门', '伤门']);
+  const M7_LUCK_ROWS = [
+    { stems: ['甲', '乙'], element: '木', primary: '青绿', color: '#4F6B3A', partner: '米白', item: '一盆小绿植' },
+    { stems: ['丙', '丁'], element: '火', primary: '朱红', color: '#A33A2A', partner: '暖黄', item: '红色杯子' },
+    { stems: ['戊', '己'], element: '土', primary: '赭黄', color: '#8A6417', partner: '燕麦色', item: '陶杯' },
+    { stems: ['庚', '辛'], element: '金', primary: '冷白', color: '#C9C3B2', partner: '深灰', item: '金属笔' },
+    { stems: ['壬', '癸'], element: '水', primary: '深蓝', color: '#205EA6', partner: '墨黑', item: '水杯' }
+  ];
+
+  function m7DoorKind(door) {
+    if (M7_GOOD_DOORS.has(door)) return 'good';
+    if (M7_BAD_DOORS.has(door)) return 'bad';
+    return 'neutral';
+  }
+
+  function buildLuck(dayGz) {
+    const stem = Array.from(String(dayGz || ''))[0] || '';
+    const row = M7_LUCK_ROWS.find((candidate) => candidate.stems.includes(stem));
+    return { ...(row || M7_LUCK_ROWS[4]) };
+  }
+
+  function buildLifeAdvice(ctx) {
+    const room = ctx.room || {};
+    const ranked = Array.isArray(ctx.ranked) ? ctx.ranked : [];
+    const palaces = ctx.palaces || {};
+    const fallbackDir = M7_DIRECTIONS.includes(ctx.bestDir)
+      ? ctx.bestDir
+      : (M7_DIRECTIONS.includes(ctx.faceDir) ? ctx.faceDir : '北');
+    const doorFor = (dir) => {
+      const palace = palaces[dir] || {};
+      const rankedItem = ranked.find((item) => item && item.dir === dir);
+      return palace.door || (rankedItem && rankedItem.info ? rankedItem.info.door : '');
+    };
+    const goodRanked = ranked.filter((item) => m7DoorKind(doorFor(item.dir)) === 'good');
+    const badRanked = ranked.filter((item) => m7DoorKind(doorFor(item.dir)) === 'bad');
+    const topGood = goodRanked[0] || ranked[0] || { dir: fallbackDir };
+    const worstBad = badRanked.length ? badRanked[badRanked.length - 1] : (ranked[ranked.length - 1] || topGood);
+
+    const waterDir = M7_DIRECTIONS.includes(room.water) ? room.water : '';
+    let waterAdvice;
+    if (waterDir) {
+      const door = doorFor(waterDir);
+      const kind = m7DoorKind(door);
+      if (kind === 'good') {
+        waterAdvice = `去${waterDir}方接水，顺路把眼睛从屏幕上挪开3分钟`;
+      } else if (kind === 'bad') {
+        waterAdvice = `${waterDir}方是${door}，接水速去速回；想透口气绕到${topGood.dir}站一会儿`;
+      } else {
+        waterAdvice = `去${waterDir}方接水，速去速回；透气绕到${topGood.dir}。`;
+      }
+    } else {
+      waterAdvice = `接水去${topGood.dir}，那里是${doorFor(topGood.dir) || '吉门'}`;
+    }
+
+    const toiletDir = M7_DIRECTIONS.includes(room.toilet) ? room.toilet : '';
+    let toiletAdvice;
+    if (toiletDir) {
+      const door = doorFor(toiletDir);
+      const kind = m7DoorKind(door);
+      if (kind === 'good') {
+        toiletAdvice = `卫生间在${toiletDir}（${door}），速去速回，别在里面刷手机`;
+      } else if (kind === 'bad') {
+        toiletAdvice = `${toiletDir}侧是${door}，如厕去这儿没关系，速去速回别久待`;
+      } else {
+        toiletAdvice = `卫生间在${toiletDir}（${door || '中性门'}），速去速回，别停留`;
+      }
+    } else {
+      toiletAdvice = `要去卫生间就挑${worstBad.dir}方向的，${doorFor(worstBad.dir) || '中性门'}位不碍事`;
+    }
+
+    const wins = Array.isArray(room.wins)
+      ? room.wins.filter((dir) => M7_DIRECTIONS.includes(dir))
+      : [];
+    const windowEntry = ranked.find((item) => item && wins.includes(item.dir))
+      || (wins.length ? { dir: wins[0] } : null);
+    let outdoorAdvice;
+    if (windowEntry) {
+      const windowDoor = doorFor(windowEntry.dir);
+      if (m7DoorKind(windowDoor) === 'bad') {
+        outdoorAdvice = `${windowEntry.dir}窗边是${windowDoor}，下楼往${topGood.dir}走3分钟再回来`;
+      } else {
+        outdoorAdvice = `站到${windowEntry.dir}侧窗边透气 2 分钟，眼睛看远处，别掏手机`;
+      }
+    } else {
+      outdoorAdvice = `下楼往${topGood.dir}走3分钟再回来；出不去就站${topGood.dir}侧窗边`;
+    }
+
+    const standAdvice = `困到看不进去时，去${topGood.dir}侧站 2 分钟再回来，别用刷手机当休息`;
+    const jianchu = String((ctx.day && ctx.day.jianchu) || '').trim();
+    const favorableDays = ['除', '满', '定', '成', '开'];
+    let dayReminder = '';
+    if (jianchu) {
+      dayReminder = favorableDays.includes(jianchu)
+        ? `今天${jianchu}日，去${topGood.dir}区把最难的科目放上午。`
+        : `今天${jianchu}日，在${topGood.dir}区按原计划推进就好。`;
+    }
+
+    return {
+      items: [waterAdvice, toiletAdvice, outdoorAdvice, standAdvice],
+      dayReminder,
+      luck: buildLuck(ctx.day && ctx.day.gz)
+    };
+  }
+  // M7_PURE_END
+
   const POSTER_FORMATS = {
     story: { width: 1080, height: 1920 },
     landscape: { width: 1200, height: 630 }
@@ -78,6 +186,7 @@
     posterConclusion: document.getElementById('posterConclusion'),
     posterMeta: document.getElementById('posterMeta'),
     posterActions: document.getElementById('posterActions'),
+    posterLuck: document.getElementById('posterLuck'),
     formatButtons: Array.from(document.querySelectorAll('[data-format-target]')),
     siteQr: document.getElementById('siteQr'),
     siteUrl: document.getElementById('siteUrl'),
@@ -107,7 +216,7 @@
     const day = SEAT_DATA.days[date];
     return {
       v: 2,
-      room: { name: '', city: '', lon: null, door: '北', wins: [], type: 'small', needs: [] },
+      room: { name: '', city: '', lon: null, door: '北', wins: [], toilet: null, water: null, type: 'small', needs: [] },
       date,
       shichen: day ? (day.shichen['辰'] ? '辰' : Object.keys(day.shichen)[0]) : '',
       birth: '',
@@ -142,6 +251,8 @@
         lon: Number.isFinite(lon) && lon >= -180 && lon <= 180 ? lon : null,
         door: DIRS.includes(room.door) ? room.door : '',
         wins: DIRS.filter((dir) => rawWins.includes(dir)),
+        toilet: DIRS.includes(room.toilet) ? room.toilet : null,
+        water: DIRS.includes(room.water) ? room.water : null,
         type: ROOM_TYPES.includes(room.type) ? room.type : 'small',
         needs: Array.isArray(room.needs) ? room.needs.filter((need) => typeof need === 'string') : []
       };
@@ -432,14 +543,24 @@
       ? window.buildCompassResult(best.dir, faceDir, state.room.door, plan)
       : '';
 
-    const actions = [
-      `进门面朝${state.room.door}，向${relative}走到${best.dir}区，坐下后面朝${faceDir}。`,
-      `全天座位，不用随时辰换。07:00 前坐定，先找${best.dir}区的内侧或靠墙位。`,
-      roomTypeAction(state.room.type, best.dir)
-    ];
-    els.posterActions.innerHTML = actions
-      .map((action) => `<li>${escapeHTML(truncate(action, 40))}</li>`)
+    const palaces = Object.fromEntries(sc.p.map((row) => {
+      const palace = Number(row[0]);
+      return [SEAT_DATA.meta.palace_dirs[String(palace)], { door: row[1], star: row[2], stem: row[3], god: row[4] }];
+    }));
+    const lifeAdvice = buildLifeAdvice({
+      ranked,
+      palaces,
+      bestDir: best.dir,
+      faceDir,
+      room: state.room,
+      day
+    });
+    els.posterActions.innerHTML = lifeAdvice.items
+      .slice(0, 3)
+      .map((action) => `<li>${escapeHTML(action)}</li>`)
       .join('');
+    els.posterLuck.style.setProperty('--luck-color', lifeAdvice.luck.color);
+    els.posterLuck.innerHTML = `<i class="poster-luck-dot" aria-hidden="true"></i><span>今日幸运色 <strong>${escapeHTML(lifeAdvice.luck.primary)}</strong> · 幸运物 ${escapeHTML(lifeAdvice.luck.item)}</span>`;
 
     if (window.SITE_QR && window.SITE_QR.startsWith('<svg')) {
       els.siteQr.innerHTML = window.SITE_QR;
