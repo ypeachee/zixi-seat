@@ -531,14 +531,14 @@ body.share-page {
 .poster-signature {
   margin: 0 0 12px;
   color: var(--accent);
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 56px;
+  font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: 1.2;
-  opacity: 0.85;
+  line-height: 1.15;
+  opacity: 1;
 }
 
 .share-poster[data-format="landscape"] .poster-signature {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 0 0 8px;
+  font-size: 32px;
 }
