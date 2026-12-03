@@ -283,6 +283,9 @@ h3 {
 }
 
 .hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 32px;
   color: var(--text-2);
   font-family: var(--font-mono);
@@ -290,6 +293,20 @@ h3 {
   letter-spacing: 0.18em;
   line-height: 1.4;
   text-transform: uppercase;
+}
+
+/* 品牌单标：与文字同色，纯线条，随字号缩放 */
+.brand-mark {
+  width: 20px;
+  height: auto;
+  flex: none;
+  /* 椅子的重量集中在靠背与座面，整体上移 1.4px 才是光学居中 */
+  transform: translateY(-1.4px);
+  stroke: currentColor;
+  stroke-width: 5.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
 
 .hero-grid {

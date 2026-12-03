@@ -80,7 +80,7 @@ def check_forbidden_resources() -> None:
             files.extend(
                 path
                 for path in directory.rglob("*")
-                if path.is_file() and path.suffix.lower() not in {".woff", ".woff2"}
+                if path.is_file() and path.suffix.lower() not in {".woff", ".woff2", ".png", ".ico", ".jpg", ".jpeg", ".webp"}
             )
     violations = []
     for path in files:

@@ -144,6 +144,9 @@ body.share-page {
 }
 
 .poster-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--line);
@@ -152,6 +155,10 @@ body.share-page {
   font-size: 20px;
   letter-spacing: 0.18em;
   line-height: 1.2;
+}
+
+.poster-brand .brand-mark {
+  width: 22px;
 }
 
 .poster-room {
@@ -373,6 +380,14 @@ body.share-page {
   padding-bottom: 8px;
   font-size: 14px;
   letter-spacing: 0.16em;
+}
+
+.share-poster[data-format="landscape"] .poster-brand {
+  gap: 8px;
+}
+
+.share-poster[data-format="landscape"] .poster-brand .brand-mark {
+  width: 16px;
 }
 
 .share-poster[data-format="landscape"] .poster-room {
