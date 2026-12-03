@@ -639,7 +639,7 @@ body.share-page {
 
 .share-poster[data-format="landscape"] .poster-signature {
   margin: 0 0 8px;
-  gap: 10px;
+  gap: 12px;
   font-size: 32px;
 }
 
