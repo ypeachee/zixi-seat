@@ -262,25 +262,22 @@
     let doorMark = '';
     if (Number.isFinite(doorBearing)) {
       const gapHalf = 9;      // 开口半角（度）
-      const swing = 34;       // 门扇开合角度（度）
-      const leafInner = 136;  // 门扇长度：从外环 150 打到 136，正好让开 132 的方位字
 
       // 1. 开口：用一段底色弧盖住外环，形成缺口
       const gapFrom = compassPoint(150, doorBearing - gapHalf);
       const gapTo = compassPoint(150, doorBearing + gapHalf);
       const gap = `<path d="M ${gapFrom.x.toFixed(2)} ${gapFrom.y.toFixed(2)} A 150 150 0 0 1 ${gapTo.x.toFixed(2)} ${gapTo.y.toFixed(2)}" fill="none" style="stroke: var(--bg); stroke-width: 6; stroke-linecap: butt"></path>`;
 
-      // 2. 门扇：铰链在外环，向内打开 34°
-      const hinge = compassPoint(150, doorBearing);
-      const leafTip = compassPoint(leafInner, doorBearing + swing);
-      const leaf = `<line x1="${hinge.x.toFixed(2)}" y1="${hinge.y.toFixed(2)}" x2="${leafTip.x.toFixed(2)}" y2="${leafTip.y.toFixed(2)}" style="stroke: var(--text-2); stroke-width: 2.6; stroke-linecap: round"></line>` +
-        `<circle cx="${hinge.x.toFixed(2)}" cy="${hinge.y.toFixed(2)}" r="2.2" style="fill: var(--accent)"></circle>`;
+      // 2. 门框：开口两侧各一小段指向圆心的短线，把缺口交代成「门洞」而不是「刻度断了」
+      const capOuter = 150;
+      const capInner = 142;
+      const capAt = (bearing) => {
+        const a = compassPoint(capOuter, bearing);
+        const b = compassPoint(capInner, bearing);
+        return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" style="stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; opacity: 0.7"></line>`;
+      };
 
-      // 3. 开合弧线：从关门位置扫到门扇位置，交代「这是一扇门」
-      const arcStart = compassPoint(leafInner, doorBearing);
-      const arc = `<path d="M ${arcStart.x.toFixed(2)} ${arcStart.y.toFixed(2)} A ${leafInner} ${leafInner} 0 0 1 ${leafTip.x.toFixed(2)} ${leafTip.y.toFixed(2)}" fill="none" style="stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.9"></path>`;
-
-      doorMark = gap + leaf + arc;
+      doorMark = gap + capAt(doorBearing - gapHalf) + capAt(doorBearing + gapHalf);
     }
 
     // 箭头从「推荐落座格」出发指向面朝方向，而不是从盘心出发：
