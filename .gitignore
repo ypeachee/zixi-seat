@@ -6,3 +6,4 @@ __pycache__/
 output/
 console
 .playwright-cli/
+.backup-*/
