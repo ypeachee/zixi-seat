@@ -527,3 +527,18 @@ body.share-page {
 .poster-compass-wrap .compass-face-head {
   opacity: 1;
 }
+
+.poster-signature {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  opacity: 0.85;
+}
+
+.share-poster[data-format="landscape"] .poster-signature {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
