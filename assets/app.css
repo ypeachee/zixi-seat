@@ -3683,3 +3683,21 @@ body[data-step="4"] .page-shell {
 /* 宋体在大字号下笔画偏细，标题补一点字重，保持与黑体同等的视觉重量 */
 .hero h1 { font-weight: 640; letter-spacing: -0.005em; }
 .section-title, .result-room { font-weight: 600; }
+
+/* 页脚右下角品牌标记：与左上同一枚椅子单标，等比放大到 60px（左上为 20px） */
+.footer-mark {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 32px;
+}
+
+.footer-mark-svg {
+  width: 60px;
+  height: auto;
+  stroke: var(--accent-rule);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  opacity: 0.55;
+}
