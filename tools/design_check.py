@@ -23,7 +23,7 @@ ALLOWED_HEX = {
 }
 PURE_HEX = {"ffffff", "000000"}
 APPROVED_ACCENT_HEX = {"205ea6", "4385be", "d8a657", "8a6417"}
-ALLOWED_RADII = {4, 8, 12, 16, 24, 999}
+ALLOWED_RADII = {8, 12, 16, 24, 40}
 SPACING_PROPERTY = re.compile(
     r"^(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left)(?:-(?:top|right|bottom|left))?$",
     re.IGNORECASE,
@@ -226,6 +226,70 @@ def check_m5_accessibility_contract() -> None:
     report(not problems, "9. M5 interaction and accessibility contract", "; ".join(problems))
 
 
+def check_m6_contract() -> None:
+    app_css = read(ASSETS / "app.css")
+    share_css = read(ASSETS / "share.css")
+    index = read(ROOT / "index.html")
+    problems = []
+
+    phrase = "\u5947\u95e8\u76d8\u9762 + \u5854\u7f57\uff0c\u7ed9\u51fa\u843d\u5ea7\u65b9\u4f4d\u3001\u9762\u671d\u65b9\u5411\u548c\u5230\u9986\u65f6\u95f4"
+    summary = "\u8fd9\u662f\u4ec0\u4e48"
+    hero_match = re.search(r'(<details class="hero-more">\s*<summary>[^<]+</summary>\s*<p>.*?</p>\s*</details>)', index, re.DOTALL)
+    if not hero_match or summary not in hero_match.group(1) or phrase not in hero_match.group(1):
+        problems.append("hero explanation is not inside the closed hero-more disclosure")
+    if re.search(r'<details class="hero-more"\b[^>]*\bopen\b', index):
+        problems.append("hero-more is open by default")
+    if 'class="hero-lede"' in index:
+        problems.append("legacy visible hero-lede remains")
+    if '<p id="conclusionTitle"' in index or '<h2 id="conclusionTitle"' not in index:
+        problems.append("conclusion display text is not a heading")
+
+    for path, css in ((ASSETS / "app.css", app_css), (ASSETS / "share.css", share_css)):
+        for match in re.finditer(r"font-size\s*:\s*(\d+(?:\.\d+)?)px\s*;", css):
+            value = float(match.group(1))
+            if (10 <= value < 14) or value == 15:
+                start = css.rfind("{", 0, match.start())
+                selector = css[max(0, start - 160):start].split("}")[-1].strip()
+                caption_ok = value == 11 and (".compass-note" in selector or ".compass-caption" in selector)
+                if not caption_ok:
+                    problems.append(f"{path.name}: small font-size {match.group(0)} near {selector[-80:]}")
+                    break
+
+    required = (
+        (app_css, "--radius-pill: 40px;", "40px pill token"),
+        (app_css, ".hero-actions {\n  display: flex;\n  grid-area: actions;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 16px;", "16px hero button gap"),
+        (app_css, ".result-hero {\n  width: min(100%, 480px);\n  margin: 32px auto 0;", "32px conclusion-compass rhythm"),
+        (app_css, ".hero-cta {\n  display: flex;\n  width: min(100%, 520px);\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 16px;\n  margin: 32px auto 0;", "32px compass-action rhythm"),
+        (app_css, "min-height: 48px;\n  color: var(--text-1);\n  font-size: 16px;\n  font-weight: 600;\n  line-height: 48px;", "48px details summary"),
+        (app_css, "box-shadow: inset 0 0 0 1px rgba(216, 166, 87, 0.14);", "0.14 gold back line"),
+        (share_css, "column-gap: 48px;", "48px landscape columns"),
+        (share_css, "row-gap: 64px;", "64px story rows"),
+    )
+    for css, token, label in required:
+        if token not in css:
+            problems.append(f"missing {label}")
+
+    non_rounded = re.findall(r"border-radius\s*:\s*(?:999|4)px\s*;", app_css + share_css, re.IGNORECASE)
+    if non_rounded:
+        problems.append("forbidden 999px/4px radius token remains")
+    if "filter: drop-shadow(" in app_css or "filter: drop-shadow(" in share_css:
+        problems.append("decorative drop shadow remains")
+    nested_lines = (
+        ".result-intro {[^}]*border-bottom: 1px",
+        ".conclusion-block {[^}]*border-bottom: 1px",
+        ".result-actions {[^}]*border-top: 1px",
+        ".score-details,\n.analysis-details {[^}]*border-top: 1px",
+        ".facts {[^}]*border:",
+        ".fact {[^}]*border-bottom: 1px",
+    )
+    for pattern in nested_lines:
+        if re.search(pattern, app_css, re.DOTALL):
+            problems.append("result page retains extra separator/nested border")
+            break
+
+    report(not problems, "10. M6 disclosure, type, radius, and spacing contract", "; ".join(problems))
+
+
 def main() -> int:
     check_decorative_effects()
     check_legacy_gold()
@@ -236,6 +300,7 @@ def main() -> int:
     check_radius_tokens()
     check_share_poster_contract()
     check_m5_accessibility_contract()
+    check_m6_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 

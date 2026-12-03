@@ -1881,7 +1881,27 @@
     });
   }
 
+  function initThemeToggle() {
+    const root = document.documentElement;
+    const button = document.getElementById('themeToggle');
+    if (!root.dataset.theme) root.dataset.theme = 'dark';
+    if (!button) return;
+
+    const sync = () => {
+      const light = root.dataset.theme === 'light';
+      button.setAttribute('aria-pressed', String(light));
+      button.setAttribute('aria-label', light ? '切换到深色' : '切换到浅色');
+    };
+
+    sync();
+    button.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+      sync();
+    });
+  }
+
   function initialize() {
+    initThemeToggle();
     populateFieldOptions();
     els.dateInput.min = SEAT_DATA.meta.start;
     els.dateInput.max = SEAT_DATA.meta.end;

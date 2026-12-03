@@ -601,6 +601,32 @@ def check_m5_polish_contract() -> None:
     report(not problems, "15. M5 loading, print, mobile, and error-state contract", "; ".join(problems))
 
 
+def check_m6_disclosure_contract() -> None:
+    index = read_text(INDEX)
+    css = read_text(ASSETS / "app.css")
+    phrase = "\u5947\u95e8\u76d8\u9762 + \u5854\u7f57\uff0c\u7ed9\u51fa\u843d\u5ea7\u65b9\u4f4d\u3001\u9762\u671d\u65b9\u5411\u548c\u5230\u9986\u65f6\u95f4"
+    summary = "\u8fd9\u662f\u4ec0\u4e48"
+    problems = []
+    match = re.search(r'(<details class="hero-more">\s*<summary>[^<]+</summary>\s*<p>.*?</p>\s*</details>)', index, re.DOTALL)
+    if not match:
+        problems.append("hero-more disclosure missing")
+    else:
+        block = match.group(1)
+        if summary not in block or phrase not in block:
+            problems.append("hero explanation missing from hero-more")
+        if re.search(r'<details class="hero-more"\b[^>]*\bopen\b', index):
+            problems.append("hero-more is not collapsed by default")
+    if 'class="hero-lede"' in index:
+        problems.append("visible hero-lede remains")
+    if "  --radius-pill: 40px;" not in css:
+        problems.append("40px pill token missing")
+    if "border-radius: 4px;" in css:
+        problems.append("4px radius remains")
+    if match and index.find(phrase) < match.start():
+        problems.append("hero explanation appears before the disclosure")
+    report(not problems, "16. M6 hero disclosure and radius contract", "; ".join(problems))
+
+
 def main() -> int:
     check_local_references()
     check_forbidden_resources()
@@ -616,6 +642,7 @@ def main() -> int:
     check_share_two_formats()
     check_share_single_source()
     check_m5_polish_contract()
+    check_m6_disclosure_contract()
     print(f"DONE {FAILURES}")
     return FAILURES
 
