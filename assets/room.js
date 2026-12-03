@@ -301,6 +301,7 @@
     const headLeft = { x: arrowBase.x + faceTangent.x * 7, y: arrowBase.y + faceTangent.y * 7 };
     const headRight = { x: arrowBase.x - faceTangent.x * 7, y: arrowBase.y - faceTangent.y * 7 };
 
+    const topValue = Number(ordered[0] ? ordered[0].median : 0);
     const cells = DIRS.map((dir) => {
       const [column, row] = gridPositions[dir];
       const x = gridLeft + column * cell;
@@ -310,7 +311,9 @@
       const rank = rankByDir.has(dir) ? rankByDir.get(dir) : 7;
       const scoreText = `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`;
       const isBest = dir === topDir;
-      const isSecond = dir === secondDir;
+      // 同分并列：与最高分相同的格子一起点亮，只给推荐格写「坐」
+      const isTie = !isBest && Math.abs(value - topValue) < 0.05;
+      const isSecond = dir === secondDir && !isTie;
       const classes = [
         'compass-cell',
         isBest ? 'compass-cell--best' : '',
@@ -319,9 +322,10 @@
       const scoreClass = value <= -2 ? ' compass-cell-score--danger' : '';
       return `
         <g class="${classes}" style="--cell-delay:${rank * 40}ms">
-          <rect x="${x}" y="${y}" width="${cell}" height="${cell}"></rect>
+          <rect x="${x}" y="${y}" width="${cell}" height="${cell}"${isTie ? ' style="fill: none; stroke: var(--accent); stroke-opacity: 0.55"' : ''}></rect>
           ${isBest ? `<text class="compass-cell-seat" x="${x + cell / 2}" y="${y + 18}">坐</text>` : ''}
-          <text class="compass-cell-score${scoreClass}" x="${x + cell / 2}" y="${y + (isBest ? 39 : 34)}">${scoreText}</text>
+          ${isTie ? `<text class="compass-cell-seat" x="${x + cell / 2}" y="${y + 18}" style="fill: var(--accent); font-size: 9px; opacity: 0.9">同分</text>` : ''}
+          <text class="compass-cell-score${scoreClass}" x="${x + cell / 2}" y="${y + (isBest ? 39 : 34)}"${isTie ? ' style="fill: var(--accent)"' : ''}>${scoreText}</text>
         </g>
       `;
     }).join('');
@@ -345,7 +349,7 @@
         ${centerCell}
         <circle class="compass-center-disc" cx="160" cy="160" r="4"></circle>
       </svg>
-      <p class="compass-caption">高亮格＝推荐落座 · 格内数字＝该方位全天中位分 · 北固定在上${doorDir ? ` · 门在${doorDir}（盘上开口）` : ''}</p>
+      <p class="compass-caption">金底＋坐＝推荐座位 · 金色描边＝同分方位 · 格内数字＝该方位全天中位分 · 北固定在上${doorDir ? ` · 门在${doorDir}（盘上开口）` : ''}</p>
     `;
   }
 
