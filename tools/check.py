@@ -520,8 +520,10 @@ def check_share_single_source() -> None:
     problems = []
     if "if (!location.hash.startsWith('#s=')) return state;" not in js:
         problems.append("legacy #s= hash parser changed")
-    if "const parsed = JSON.parse(base64UrlDecode(location.hash.slice(3)));" not in js:
+    if "JSON.parse(base64UrlDecode(payload))" not in js:
         problems.append("legacy base64 hash decoder changed")
+    if "const nums = payload.split(',')" not in js:
+        problems.append("v1 numeric hash fallback removed")
     if "const ranked = scoreShichen(sc, day, state.birth, state.sex);" not in js:
         problems.append("scoreShichen call changed")
     if js.count("els.posterConclusion.innerHTML =") != 1:
