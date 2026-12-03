@@ -411,7 +411,7 @@ h3 {
 
 .compass-tick--cardinal {
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 2.6;
 }
 
 .compass-label {
@@ -3126,7 +3126,7 @@ body[data-step="4"] .page-shell {
 .compass-face-line {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-dasharray: 96;
   stroke-dashoffset: 96;
@@ -3396,7 +3396,7 @@ body[data-step="4"] .page-shell {
 .dial-ring {
   fill: none;
   stroke: var(--border-strong);
-  stroke-width: 1;
+  stroke-width: 1.6;
   opacity: 0.9;
 }
 
@@ -3415,24 +3415,24 @@ body[data-step="4"] .page-shell {
 }
 
 .dial-tick--fine {
-  stroke-width: 0.6;
+  stroke-width: 1;
   opacity: 0.16;
 }
 
 .dial-tick--mid {
-  stroke-width: 0.8;
+  stroke-width: 1.2;
   opacity: 0.32;
 }
 
 .dial-tick--long {
-  stroke-width: 1;
+  stroke-width: 1.6;
   opacity: 0.5;
 }
 
 .dial-specular {
   fill: none;
   stroke: rgba(255, 255, 255, 0.1);
-  stroke-width: 2;
+  stroke-width: 2.6;
   stroke-linecap: round;
 }
 
@@ -3447,7 +3447,7 @@ body[data-step="4"] .page-shell {
 
 .dial-spoke {
   stroke: var(--border-strong);
-  stroke-width: 1;
+  stroke-width: 1.4;
   opacity: 0.18;
 }
 
