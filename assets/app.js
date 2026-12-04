@@ -1788,7 +1788,8 @@
         els.tarotMini.hidden = false;
         els.tarotMini.innerHTML = tarotCards.map((card) => {
           const color = window.TAROT_ART.colorOf(card);
-          return `<span class="tarot-chip"><i style="background:${color}"></i>${escapeHTML(card.position)} · ${escapeHTML(card.name)}</span>`;
+          const revFlag = card.upright ? '' : '（逆）';
+          return `<span class="tarot-chip"><i style="background:${color}"></i>${escapeHTML(card.position)} · ${escapeHTML(card.name)}${revFlag}</span>`;
         }).join('');
       }
     } else {
