@@ -4094,3 +4094,19 @@ h1,
 h2 {
   text-wrap: balance;
 }
+
+/* 罗盘下方两件附属物（说明 + 暂停）居中对齐，别让右下角空一块 */
+.hero-compass {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.compass-note {
+  margin: 10px 0 0;
+  text-align: center;
+}
+
+.compass-pause {
+  margin-top: 6px;
+}
