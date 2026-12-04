@@ -1156,6 +1156,7 @@
     drawingLock = true;
     state.tarot.spread = spread;
     state.tarot.skip = false;
+    state.tarot.question = question;
     updateDeckCards();
     updateDeckActionState();
     const positions = SPREADS[spread];
