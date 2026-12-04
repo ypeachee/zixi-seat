@@ -23,7 +23,29 @@
     </svg>
   </button>
   <div class="page-shell">
-    <header class="hero" aria-labelledby="heroTitle">
+      <header class="nav site-header">
+        <a class="skip-link" href="#step1">跳到内容</a>
+        <nav class="steps" aria-label="步骤">
+          <button type="button" class="step-link" data-step="1" aria-current="step" aria-label="步骤 1：房间">
+            <span class="step-tick" aria-hidden="true"></span>
+            <span class="step-no">01</span><span class="step-name">房间</span>
+          </button>
+          <button type="button" class="step-link" data-step="2" disabled aria-label="步骤 2：时间">
+            <span class="step-tick" aria-hidden="true"></span>
+            <span class="step-no">02</span><span class="step-name">时间</span>
+          </button>
+          <button type="button" class="step-link" data-step="3" disabled aria-label="步骤 3：抽牌">
+            <span class="step-tick" aria-hidden="true"></span>
+            <span class="step-no">03</span><span class="step-name">抽牌</span>
+          </button>
+          <button type="button" class="step-link" data-step="4" disabled aria-label="步骤 4：结果">
+            <span class="step-tick" aria-hidden="true"></span>
+            <span class="step-no">04</span><span class="step-name">结果</span>
+          </button>
+        </nav>
+      </header>
+
+          <header class="hero" aria-labelledby="heroTitle">
       <p class="hero-brand"><svg class="brand-mark" viewBox="11.70 -0.30 78.60 80.60" aria-hidden="true" focusable="false"><path d="M14 44 V14 L54 2 V32"/><path d="M14 44 L54 32 L84 44 L44 56 Z"/><path d="M44 56 L40 78"/><path d="M84 44 L88 66"/></svg><span>坐哪学</span></p>
       <div class="hero-grid">
         <div class="hero-copy">
@@ -121,11 +143,14 @@
               <circle class="compass-hub" cx="160" cy="160" r="2.5"/>
             </svg>
           </div>
-          <figcaption class="compass-note">北固定在上</figcaption>
+          <p class="compass-note">北固定在上</p>
+          <button type="button" class="compass-pause" id="compassPause" aria-pressed="false">
+            <span class="compass-pause-mark" aria-hidden="true"></span><span>暂停指针</span>
+          </button>
         </figure>
 
         <div class="hero-actions">
-          <a class="button primary hero-primary" href="#step1">开始</a>
+          <button class="button primary hero-primary" type="button" data-goto="step1">开始</button>
           <a class="button ghost hero-secondary" href="index.html#s=eyJ2IjoyLCJyb29tIjp7Im5hbWUiOiLnpLrkvovoh6rkuaDlrqQiLCJjaXR5Ijoi5YyX5LqsIiwibG9uIjoxMTYuNDEsImRvb3IiOiLkuJwiLCJ3aW5zIjpbIuS4nCJdLCJ0eXBlIjoic21hbGwiLCJuZWVkcyI6WyLlronpnZkiXX0sImRhdGUiOiIyMDI2LTEyLTA1Iiwic2hpY2hlbiI6Iui-sCIsImJpcnRoIjoiIiwic2V4IjoiIiwidGFyb3QiOnsic2VlZCI6bnVsbCwic3ByZWFkIjoidGhyZWUiLCJwaWNrcyI6W10sInNraXAiOnRydWV9fQ">看一个示例结果</a>
         </div>
 
@@ -135,34 +160,29 @@
           <li>计算全在本地，不上传输入</li>
         </ul>
       </div>
-    </header>
-
-    <header class="site-header">
-      <nav class="steps" aria-label="步骤">
-        <button type="button" class="step-link" data-step="1" aria-current="step" aria-label="步骤 1：房间">
-          <span class="step-tick" aria-hidden="true"></span>
-          <span class="step-no">01</span><span class="step-name">房间</span>
-        </button>
-        <button type="button" class="step-link" data-step="2" disabled aria-label="步骤 2：时间">
-          <span class="step-tick" aria-hidden="true"></span>
-          <span class="step-no">02</span><span class="step-name">时间</span>
-        </button>
-        <button type="button" class="step-link" data-step="3" disabled aria-label="步骤 3：抽牌">
-          <span class="step-tick" aria-hidden="true"></span>
-          <span class="step-no">03</span><span class="step-name">抽牌</span>
-        </button>
-        <button type="button" class="step-link" data-step="4" disabled aria-label="步骤 4：结果">
-          <span class="step-tick" aria-hidden="true"></span>
-          <span class="step-no">04</span><span class="step-name">结果</span>
-        </button>
-      </nav>
-    </header>
+      </header>
 
     <main>
       <section id="step1" class="step-panel" data-step="1" aria-labelledby="step1Title">
         <div class="panel-heading">
           <h2 id="step1Title">房间信息</h2>
           <p>不确定的项可以留白，窗户与出生信息只作为附加参考。</p>
+        </div>
+
+        <div class="step-preview">
+          <svg class="step-preview-dial" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+            <circle cx="48" cy="48" r="44" fill="none" stroke="currentColor" stroke-opacity=".28"/>
+            <circle cx="48" cy="48" r="34" fill="none" stroke="currentColor" stroke-opacity=".18"/>
+            <path d="M48 14 V20 M82 48 H76 M48 82 V76 M14 48 H20" stroke="currentColor" stroke-opacity=".5"/>
+            <path d="M48 48 L70 30" stroke="currentColor" stroke-width="2"/>
+            <circle cx="48" cy="48" r="3" fill="currentColor"/>
+            <text x="48" y="11" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">北</text>
+          </svg>
+          <div class="step-preview-copy">
+            <p class="step-preview-kicker">会得到这样的结果</p>
+            <p class="step-preview-line"><b>东南角靠窗</b> · 面朝西 · 09:20 到</p>
+            <p class="step-preview-note">填完三项，直接给方位、朝向和到馆时间，附一句为什么。</p>
+          </div>
         </div>
 
         <div class="form-grid">
@@ -470,6 +490,7 @@
           <h3 id="tarotSummaryTitle">塔罗小结</h3>
           <div id="tarotMini" class="tarot-mini" hidden></div>
           <p id="tarotSummary"></p>
+          <p id="tarotNextHint" class="tarot-next-hint" hidden></p>
         </section>
 
         <section class="share-card" aria-labelledby="shareTitle">
@@ -484,7 +505,7 @@
       </section>
     </main>
 
-    <footer class="site-footer">
+    <footer class="closing site-footer">
       <p>所有计算在你的浏览器里完成，本站没有后端，不上传任何输入，也不写本地存储；关掉页面数据就没了。</p>
       <details>
         <summary>方法说明与来源</summary>

@@ -2370,12 +2370,9 @@
       const field = target.querySelector('input:not([type="radio"]), select, button');
       // 先聚焦（不滚动）再滚到目标：反过来的话，聚焦会把页面拉回顶部
       if (field) field.focus({ preventScroll: true });
-      // 延迟一拍再滚：app.js 在 document 上还有一层 click 代理会 scrollTo(0,0)。
-      // 用 instant 而非 smooth：焦点已经落在输入框上，平滑滚动会和它抢位置。
-      setTimeout(() => {
-        const again = document.getElementById(btn.dataset.goto) || target;
-        again.scrollIntoView({ behavior: 'auto', block: 'start' });
-      }, 120);
+      // 同步、即时滚动：不放进 setTimeout（后台标签里 rAF/定时器会被挂起），
+      // 也不用 smooth（平滑滚动会被随后的焦点变化打断）。
+      document.getElementById(btn.dataset.goto).scrollIntoView({ behavior: 'auto', block: 'start' });
     });
   });
 
