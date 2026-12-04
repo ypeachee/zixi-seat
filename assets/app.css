@@ -3722,6 +3722,11 @@ body[data-step="4"] .page-shell {
   line-height: 1.75;
 }
 
+#tarotSummary .tarot-reading-line:first-child {
+  color: var(--text-1);
+  font-weight: 550;
+}
+
 #tarotSummary .tarot-reading-line:last-child {
   margin-bottom: 0;
   padding-top: 12px;

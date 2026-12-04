@@ -285,7 +285,8 @@
       seed: null,
       spread: 'three',
       picks: [],
-      skip: false
+      skip: false,
+      question: ''
     }
   };
 
@@ -927,9 +928,12 @@
     if (card.kind === 'major') {
       return lore.majors[card.index] || null;
     }
+    const suitKey = card.suit ? card.suit.s : "";
+    const rankIdx = card.rank ? card.rank.i : 1;
     return {
-      rank: lore.ranks[(card.rank ? card.rank.i : 1) - 1] || null,
-      suit: lore.suits[card.suit ? card.suit.s : ""] || null
+      rank: lore.ranks[rankIdx - 1] || null,
+      suit: lore.suits[suitKey] || null,
+      card: (lore.cards && lore.cards[suitKey] && lore.cards[suitKey][rankIdx - 1]) || null
     };
   }
 
@@ -951,7 +955,7 @@
     } else if (lore && lore.rank) {
       kw = `${card.suit ? card.suit.s : ''} · ${lore.rank.kw}`;
       extra = card.upright ? lore.rank.up2 : lore.rank.rev2;
-      study = card.kind === 'minor' && lore.suit ? lore.suit.study : '';
+      study = (lore.card && lore.card.seat) || (card.kind === 'minor' && lore.suit ? lore.suit.study : '');
     }
     const art = window.TAROT_ART
       ? window.TAROT_ART.face({
@@ -1327,15 +1331,27 @@
       return `${card.position} · ${card.name}${flag}：${frame}——${body}。`;
     }
 
-    // 小牌：阶名给「状态」，花色给「动作」，两段各司其职，不重复说同一件事
-    const state = card.rank && card.rank.stage
-      ? String(card.rank.stage).replace(/^[^：]{1,6}：/, '').replace(/。$/, '')
-      : '';
-    const move = (TAROT_SUIT_MOVE[card.suit ? card.suit.s : ''] || {})[tarotPhase(card)] || '';
-    const parts = [];
-    if (state) parts.push(state);
-    if (move) parts.push(card.upright ? move : `逆位先纠：${move}`);
-    const body = parts.join('；') || String(card.primary || '').replace(/^[^：]{0,16}：/, '').replace(/。$/, '');
+    // 小牌：优先用逐牌专属文案（56 张各不相同）；缺失时退回阶名+花色动作
+    const own = lore && lore.card;
+    let body;
+    if (own) {
+      const state = String(own.s || '').replace(/。$/, '');
+      const move = String((card.upright ? own.up : own.rev) || '').replace(/。$/, '');
+      const parts = [];
+      if (state) parts.push(state);
+      if (move) parts.push(card.upright ? move : `逆位先纠：${move}`);
+      body = parts.join('；');
+    } else {
+      const state = card.rank && card.rank.stage
+        ? String(card.rank.stage).replace(/^[^：]{1,6}：/, '').replace(/。$/, '')
+        : '';
+      const move = (TAROT_SUIT_MOVE[card.suit ? card.suit.s : ''] || {})[tarotPhase(card)] || '';
+      const parts = [];
+      if (state) parts.push(state);
+      if (move) parts.push(card.upright ? move : `逆位先纠：${move}`);
+      body = parts.join('；');
+    }
+    if (!body) body = String(card.primary || '').replace(/^[^：]{0,16}：/, '').replace(/。$/, '');
     return `${card.position} · ${card.name}${flag}：${frame}——${body}。`;
   }
 
@@ -1349,9 +1365,58 @@
     return `出口 · ${startAt} 前坐到 ${bestDir} 区，先照${label}「${focus.name}」那条做；这一轮做完再决定要不要挪位。`;
   }
 
+  const TAROT_TOPICS = [
+    { key: '学业', kw: ['考', '复习', '学', '背', '论文', '作业', '课', '题', '研', '分数', '背书', '英语', '数学', '专业课'],
+      answer: '把问题拆成一道今天能做完的题',
+      hint: '先定今天主攻的那一科，其余按保底量走' },
+    { key: '工作', kw: ['面', '工作', '实习', '简历', '项目', '汇报', 'ppt', '老板', '同事', 'offer', '邮件'],
+      answer: '把要交的东西先做出一个能看的版本',
+      hint: '先出可评审的粗版，别憋完美版' },
+    { key: '感情', kw: ['喜欢', '他', '她', '恋爱', '表白', '分手', '关系', '约会', '对象'],
+      answer: '把想说的那句话先写下来，别急着发',
+      hint: '先把感受写清楚，再决定说不说、怎么说' },
+    { key: '金钱', kw: ['钱', '工资', '兼职', '报价', '收入', '花', '存', '便宜', '贵'],
+      answer: '先把这笔钱的上限和期限写下来',
+      hint: '定上限再决定，不要先花后算' },
+    { key: '身体', kw: ['睡', '累', '头痛', '身体', '运动', '胃', '失眠', '眼睛'],
+      answer: '先睡够，再谈效率',
+      hint: '今天按低电量排，别用意志力硬撑' },
+    { key: '人际', kw: ['朋友', '室友', '家人', '父母', '同学', '冲突', '吵架', '群里'],
+      answer: '先找那个人说清一句，别在群里绕',
+      hint: '直接对当事人说，减少中间传话' },
+    { key: '选择', kw: ['要不要', '该不该', '选', '还是', '二选一', '哪个', '值不值'],
+      answer: '两个选项各写三条理由，今天就定一个',
+      hint: '设一个截止时间，到点就选，不再权衡' }
+  ];
+
+  function detectTopic(question) {
+    const text = String(question || '').toLowerCase();
+    if (!text) return null;
+    for (const topic of TAROT_TOPICS) {
+      if (topic.kw.some((kw) => text.indexOf(kw) >= 0)) return topic;
+    }
+    return null;
+  }
+
+  function buildQuestionLine(question, cards) {
+    const text = String(question || '').trim();
+    if (!text) return '';
+    const topic = detectTopic(text);
+    const upright = cards.filter((card) => card.upright).length;
+    const stance = upright === cards.length ? '牌面统一支持' : (upright === 0 ? '牌面一致劝停' : (upright * 2 > cards.length ? '牌面偏支持' : '牌面偏劝停'));
+    const topicPart = topic ? `按「${topic.key}」这条线看：${topic.hint}；` : '';
+    return `你问的：「${text}」。${topicPart}${cards.length} 张里 ${upright} 张正位，${stance}。`;
+  }
+
   function buildTarotReading(cards, bestDir) {
     if (!cards || !cards.length) return [];
-    const lines = cards.map(tarotSentence);
+    const question = (state.tarot && state.tarot.question) || '';
+    const lines = [];
+    const questionLine = buildQuestionLine(question, cards);
+    if (questionLine) lines.push(questionLine);
+    lines.push(...cards.map(tarotSentence));
+    const topic = detectTopic(question);
+    if (topic) lines.push(`落到${topic.key}上：${topic.answer}。`);
     const exit = tarotExitLine(cards, bestDir);
     if (exit) lines.push(exit);
     return lines;
@@ -1699,6 +1764,7 @@
     els.doorSelect.value = state.room.door;
     els.toiletSelect.value = state.room.toilet || '';
     els.waterSelect.value = state.room.water || '';
+    if (els.tarotQuestion) els.tarotQuestion.value = state.tarot.question || '';
     els.winChoices.querySelectorAll('[data-win]').forEach((button) => {
       button.setAttribute('aria-pressed', state.room.wins.includes(button.dataset.win) ? 'true' : 'false');
     });
@@ -1763,6 +1829,7 @@
       const seed = Number(tarot.seed);
       state.tarot.seed = Number.isInteger(seed) && seed >= 0 && seed <= 4294967295 ? seed : null;
       state.tarot.picks = [];
+      state.tarot.question = typeof tarot.question === 'string' ? tarot.question.slice(0, 40) : '';
       applyStateToUI();
 
       tarotCards = [];
