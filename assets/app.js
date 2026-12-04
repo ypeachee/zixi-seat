@@ -240,6 +240,7 @@
     scoreBars: document.getElementById('scoreBars'),
     tarotSummaryWrap: document.getElementById('tarotSummaryWrap'),
     tarotSummary: document.getElementById('tarotSummary'),
+    tarotNextHint: document.getElementById('tarotNextHint'),
     tarotMini: document.getElementById('tarotMini'),
     analysisFacts: document.getElementById('analysisFacts'),
     palaceRows: document.getElementById('palaceRows'),
@@ -1767,6 +1768,22 @@
       els.tarotSummary.innerHTML = reading
         .map((line) => `<p class="tarot-reading-line">${escapeHTML(line)}</p>`)
         .join('');
+      // 问的是跟学习无关的事：答完之后再招呼一句，把话头递回去
+      if (!els.tarotNextHint && els.tarotSummaryWrap) {
+        els.tarotNextHint = document.createElement('p');
+        els.tarotNextHint.id = 'tarotNextHint';
+        els.tarotNextHint.className = 'tarot-next-hint';
+        els.tarotNextHint.hidden = true;
+        els.tarotSummaryWrap.appendChild(els.tarotNextHint);
+      }
+      if (els.tarotNextHint) {
+        const asked = (state.tarot && state.tarot.question) || '';
+        const general = asked && tarotMode(asked) === 'general';
+        els.tarotNextHint.hidden = !general;
+        els.tarotNextHint.textContent = general
+          ? '要不要再问一句跟学习有关的？比如「今晚先学哪科」「明天几点到最稳」——问题对上了，牌义和自习落点才对得上。'
+          : '';
+      }
       if (els.tarotMini && window.TAROT_ART) {
         els.tarotMini.hidden = false;
         els.tarotMini.innerHTML = tarotCards.map((card) => {
@@ -2249,15 +2266,9 @@
     };
     art.addEventListener('animationend', clearEnter);
 
-    // 慢扫针只在首屏可见时转，切到别的步骤就停
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => art.classList.toggle('is-live', entry.isIntersecting));
-      }, { threshold: 0.2 });
-      io.observe(art);
-    } else {
-      art.classList.add('is-live');
-    }
+    // 常驻显示：不再由 IntersectionObserver 决定可见与否（JS 一挂就消失）；
+    // 指针动画必须可由用户暂停（WCAG 2.2.2），按钮在 index.html 里
+    art.classList.add('is-live');
 
     // 桌面端：罗盘随指针轻微倾斜，触摸设备不启用
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -2339,4 +2350,42 @@
   window.buildLifeAdvice = buildLifeAdvice;
   window.buildLuck = buildLuck;
   initialize();
+})();
+
+
+/* --- 首屏主操作与罗盘暂停（闸门修） --------------------------------- */
+
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const smooth = (el) => el.scrollIntoView({
+    behavior: reduce.matches ? 'auto' : 'smooth',
+    block: 'start',
+  });
+
+  document.querySelectorAll('[data-goto]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.goto);
+      if (!target) return;
+      const field = target.querySelector('input:not([type="radio"]), select, button');
+      // 先聚焦（不滚动）再滚到目标：反过来的话，聚焦会把页面拉回顶部
+      if (field) field.focus({ preventScroll: true });
+      // 延迟一拍再滚：app.js 在 document 上还有一层 click 代理会 scrollTo(0,0)。
+      // 用 instant 而非 smooth：焦点已经落在输入框上，平滑滚动会和它抢位置。
+      setTimeout(() => {
+        const again = document.getElementById(btn.dataset.goto) || target;
+        again.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }, 120);
+    });
+  });
+
+  const pauseBtn = document.getElementById('compassPause');
+  const art = document.querySelector('.compass-art');
+  if (pauseBtn && art) {
+    pauseBtn.addEventListener('click', () => {
+      const paused = pauseBtn.getAttribute('aria-pressed') === 'true';
+      pauseBtn.setAttribute('aria-pressed', String(!paused));
+      pauseBtn.lastElementChild.textContent = paused ? '暂停指针' : '继续指针';
+      art.classList.toggle('is-paused', !paused);
+    });
+  }
 })();

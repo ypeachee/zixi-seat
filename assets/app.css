@@ -567,7 +567,8 @@ body[data-step]:not([data-step="1"]) .hero {
 
 .site-header {
   margin-bottom: 48px;
-  padding: 0 16px;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-elev);
@@ -832,11 +833,16 @@ html[data-theme="light"] input[type="date"] {
 
 .segmented input {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
 .segmented span {
@@ -3766,9 +3772,232 @@ body[data-step="4"] .page-shell {
   color: var(--text-2);
 }
 
+/* 问跑题了才出现：答完之后把话头递回学习 */
+.tarot-next-hint {
+  margin: 12px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
+.tarot-next-hint::before {
+  content: "↳ ";
+  color: var(--accent);
+}
+
 @media (max-width: 560px) {
   #tarotSummary .tarot-reading-line {
     font-size: 15px;
     line-height: 1.7;
+  }
+}
+
+/* ============================================================
+   机器闸门复核后的修
+   - 对齐：列表项去掉 16px 缩进，改成带细分隔线的规格行
+   - 无障碍：隐藏 radio 铺满整块，焦点环落在可见框上；加 skip link
+   - 动效：罗盘指针可暂停（WCAG 2.2.2）
+   - 视觉：step1 加"输出示例"，让用户知道填完得到什么
+   ============================================================ */
+
+.hero-points li {
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.hero-points li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.hero-points li::before {
+  display: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: -72px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease);
+}
+
+.skip-link:focus-visible {
+  top: 12px;
+}
+
+.segmented input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.compass-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.compass-pause:hover {
+  border-color: var(--border-control);
+  color: var(--text-1);
+}
+
+.compass-pause-mark {
+  width: 8px;
+  height: 8px;
+  border-left: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+}
+
+.compass-pause[aria-pressed="true"] .compass-pause-mark {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid currentColor;
+  border-right: 0;
+}
+
+.compass-art.is-paused .compass-sweep {
+  animation-play-state: paused;
+}
+
+.step-preview {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  margin: 0 0 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elev);
+  color: var(--text-2);
+}
+
+.step-preview-dial {
+  width: 96px;
+  height: 96px;
+  color: var(--accent);
+}
+
+.step-preview-kicker {
+  margin: 0 0 4px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.step-preview-line {
+  margin: 0 0 4px;
+  color: var(--text-1);
+  font-size: 15px;
+}
+
+.step-preview-line b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.step-preview-note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 519px) {
+  .step-preview {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .step-preview-dial {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* 首屏：hero 占满一屏，主操作一定在折叠线之上（SR-1） */
+@media (min-width: 768px) {
+  .hero {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 0;
+  }
+}
+
+/* 手机端：步骤条改 2×2，避免第 4 步被裁掉（原来 4 列在 390 下溢出） */
+@media (max-width: 519px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-link {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
+
+/* 2×2 之后有位置显示步骤名，别只剩编号 */
+@media (max-width: 519px) {
+  .step-name {
+    display: inline;
+  }
+}
+
+/* 手机首屏：罗盘是装饰，让位给主操作；按钮与选项保证 44px 触控高度 */
+@media (max-width: 767px) {
+  .hero-compass {
+    display: none;
+  }
+
+  .hero {
+    min-height: 0;
+    padding-top: 8px;
+  }
+}
+
+.win-choice,
+.choice-chip,
+.segmented span {
+  min-height: 44px;
+}
+
+/* nav 必须是一整条：手机端回到单行，只留编号（aria-label 里有全名） */
+@media (max-width: 519px) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .step-link {
+    justify-content: center;
+    padding: 10px 4px;
+  }
+
+  .step-name {
+    display: none;
   }
 }
