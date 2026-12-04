@@ -1,0 +1,318 @@
+{
+ "deck": "Rider-Waite-Smith 1909 (Pamela Colman Smith), public domain",
+ "source": "Wikimedia Commons, Category:Rider-Waite tarot deck (Roses & Lilies)",
+ "cards": [
+  {
+   "id": "major-00",
+   "source": "00_Fool.jpeg"
+  },
+  {
+   "id": "major-01",
+   "source": "01_Magician.jpeg"
+  },
+  {
+   "id": "major-02",
+   "source": "02_High_Priestess.jpeg"
+  },
+  {
+   "id": "major-03",
+   "source": "03_Empress.jpeg"
+  },
+  {
+   "id": "major-04",
+   "source": "04_Emperor.jpeg"
+  },
+  {
+   "id": "major-05",
+   "source": "05_Hierophant.jpeg"
+  },
+  {
+   "id": "major-06",
+   "source": "06_Lovers.jpeg"
+  },
+  {
+   "id": "major-07",
+   "source": "07_Chariot.jpeg"
+  },
+  {
+   "id": "major-08",
+   "source": "08_Strength.jpeg"
+  },
+  {
+   "id": "major-09",
+   "source": "09_Hermit.jpeg"
+  },
+  {
+   "id": "major-10",
+   "source": "10_Wheel_of_Fortune.jpeg"
+  },
+  {
+   "id": "major-11",
+   "source": "11_Justice.jpeg"
+  },
+  {
+   "id": "major-12",
+   "source": "12_Hanged_Man.jpeg"
+  },
+  {
+   "id": "major-13",
+   "source": "13_Death.jpeg"
+  },
+  {
+   "id": "major-14",
+   "source": "14_Temperance.jpeg"
+  },
+  {
+   "id": "major-15",
+   "source": "15_Devil.jpeg"
+  },
+  {
+   "id": "major-16",
+   "source": "16_Tower.jpeg"
+  },
+  {
+   "id": "major-17",
+   "source": "17_Star.jpeg"
+  },
+  {
+   "id": "major-18",
+   "source": "18_Moon.jpeg"
+  },
+  {
+   "id": "major-19",
+   "source": "19_Sun.jpeg"
+  },
+  {
+   "id": "major-20",
+   "source": "20_Judgement.jpeg"
+  },
+  {
+   "id": "major-21",
+   "source": "21_World.jpeg"
+  },
+  {
+   "id": "cups-01",
+   "source": "Cups_01.jpeg"
+  },
+  {
+   "id": "cups-02",
+   "source": "Cups_02.jpeg"
+  },
+  {
+   "id": "cups-03",
+   "source": "Cups_03.jpeg"
+  },
+  {
+   "id": "cups-04",
+   "source": "Cups_04.jpeg"
+  },
+  {
+   "id": "cups-05",
+   "source": "Cups_05.jpeg"
+  },
+  {
+   "id": "cups-06",
+   "source": "Cups_06.jpeg"
+  },
+  {
+   "id": "cups-07",
+   "source": "Cups_07.jpeg"
+  },
+  {
+   "id": "cups-08",
+   "source": "Cups_08.jpeg"
+  },
+  {
+   "id": "cups-09",
+   "source": "Cups_09.jpeg"
+  },
+  {
+   "id": "cups-10",
+   "source": "Cups_10.jpeg"
+  },
+  {
+   "id": "cups-11",
+   "source": "Cups_11.jpeg"
+  },
+  {
+   "id": "cups-12",
+   "source": "Cups_12.jpeg"
+  },
+  {
+   "id": "cups-13",
+   "source": "Cups_13.jpeg"
+  },
+  {
+   "id": "cups-14",
+   "source": "Cups_14.jpeg"
+  },
+  {
+   "id": "pentacles-01",
+   "source": "Pentacles_01.jpeg"
+  },
+  {
+   "id": "pentacles-02",
+   "source": "Pentacles_02.jpeg"
+  },
+  {
+   "id": "pentacles-03",
+   "source": "Pentacles_03.jpeg"
+  },
+  {
+   "id": "pentacles-04",
+   "source": "Pentacles_04.jpeg"
+  },
+  {
+   "id": "pentacles-05",
+   "source": "Pentacles_05.jpeg"
+  },
+  {
+   "id": "pentacles-06",
+   "source": "Pentacles_06.jpeg"
+  },
+  {
+   "id": "pentacles-07",
+   "source": "Pentacles_07.jpeg"
+  },
+  {
+   "id": "pentacles-08",
+   "source": "Pentacles_08.jpeg"
+  },
+  {
+   "id": "pentacles-09",
+   "source": "Pentacles_09.jpeg"
+  },
+  {
+   "id": "pentacles-10",
+   "source": "Pentacles_10.jpeg"
+  },
+  {
+   "id": "pentacles-11",
+   "source": "Pentacles_11.jpeg"
+  },
+  {
+   "id": "pentacles-12",
+   "source": "Pentacles_12.jpeg"
+  },
+  {
+   "id": "pentacles-13",
+   "source": "Pentacles_13.jpeg"
+  },
+  {
+   "id": "pentacles-14",
+   "source": "Pentacles_14.jpeg"
+  },
+  {
+   "id": "swords-01",
+   "source": "Swords_01.jpeg"
+  },
+  {
+   "id": "swords-02",
+   "source": "Swords_02.jpeg"
+  },
+  {
+   "id": "swords-03",
+   "source": "Swords_03.jpeg"
+  },
+  {
+   "id": "swords-04",
+   "source": "Swords_04.jpeg"
+  },
+  {
+   "id": "swords-05",
+   "source": "Swords_05.jpeg"
+  },
+  {
+   "id": "swords-06",
+   "source": "Swords_06.jpeg"
+  },
+  {
+   "id": "swords-07",
+   "source": "Swords_07.jpeg"
+  },
+  {
+   "id": "swords-08",
+   "source": "Swords_08.jpeg"
+  },
+  {
+   "id": "swords-09",
+   "source": "Swords_09.jpeg"
+  },
+  {
+   "id": "swords-10",
+   "source": "Swords_10.jpeg"
+  },
+  {
+   "id": "swords-11",
+   "source": "Swords_11.jpeg"
+  },
+  {
+   "id": "swords-12",
+   "source": "Swords_12.jpeg"
+  },
+  {
+   "id": "swords-13",
+   "source": "Swords_13.jpeg"
+  },
+  {
+   "id": "swords-14",
+   "source": "Swords_14.jpeg"
+  },
+  {
+   "id": "wands-01",
+   "source": "Wands_01.jpeg"
+  },
+  {
+   "id": "wands-02",
+   "source": "Wands_02.jpeg"
+  },
+  {
+   "id": "wands-03",
+   "source": "Wands_03.jpeg"
+  },
+  {
+   "id": "wands-04",
+   "source": "Wands_04.jpeg"
+  },
+  {
+   "id": "wands-05",
+   "source": "Wands_05.jpeg"
+  },
+  {
+   "id": "wands-06",
+   "source": "Wands_06.jpeg"
+  },
+  {
+   "id": "wands-07",
+   "source": "Wands_07.jpeg"
+  },
+  {
+   "id": "wands-08",
+   "source": "Wands_08.jpeg"
+  },
+  {
+   "id": "wands-09",
+   "source": "Wands_09.jpeg"
+  },
+  {
+   "id": "wands-10",
+   "source": "Wands_10.jpeg"
+  },
+  {
+   "id": "wands-11",
+   "source": "Wands_11.jpeg"
+  },
+  {
+   "id": "wands-12",
+   "source": "Wands_12.jpeg"
+  },
+  {
+   "id": "wands-13",
+   "source": "Wands_13.jpeg"
+  },
+  {
+   "id": "wands-14",
+   "source": "Wands_14.jpeg"
+  }
+ ]
+}

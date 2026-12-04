@@ -963,7 +963,9 @@
         suit: card.suit ? card.suit.s : '',
         index: card.index,
         rank: card.rank ? card.rank.i : 0,
-        deckIndex: Number.isInteger(deckIndex) ? deckIndex : 0
+        deckIndex: Number.isInteger(deckIndex) ? deckIndex : 0,
+        name: card.name,
+        reversed: !card.upright
       })
       : '';
     return `

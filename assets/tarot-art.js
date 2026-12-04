@@ -272,5 +272,46 @@
     return PALETTE[key] || PALETTE.大;
   }
 
-  window.TAROT_ART = { palette: PALETTE, face: faceSVG, back: backSVG, colorOf: colorOf };
+  // ---- 真实牌面（Rider-Waite-Smith 1909，公有领域，见 assets/tarot/rws/manifest.json） ----
+  var SUIT_SLUG = { "权杖": "wands", "圣杯": "cups", "宝剑": "swords", "星币": "pentacles" };
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  // 与 buildDeck 的顺序无关：直接由牌本身推出文件名
+  function suitName(card) {
+    return card.suit && typeof card.suit === "object" ? card.suit.s : (card.suit || "");
+  }
+
+  function rankNumber(card) {
+    if (card.rank && typeof card.rank === "object") return card.rank.i || 1;
+    return Number.isInteger(card.rank) && card.rank > 0 ? card.rank : 1;
+  }
+
+  function cardId(card) {
+    if (!card) return "major-00";
+    if (card.kind === "major") return "major-" + pad2(card.index || 0);
+    var slug = SUIT_SLUG[suitName(card)] || "cups";
+    return slug + "-" + pad2(rankNumber(card));
+  }
+
+  // card 是 app.js 组好的对象：{kind, suit, index|rank, name, reversed, thumb}
+  function faceImage(card) {
+    var size = card && card.thumb ? "thumb" : "face";
+    var name = (card && card.name) || "";
+    var reversed = card && card.reversed ? " is-reversed" : "";
+    return '<img class="tarot-img' + reversed + '" src="assets/tarot/rws/' + size + "/" + cardId(card) + '.webp" ' +
+      'alt="' + String(name).replace(/"/g, "&quot;") + '" loading="lazy" decoding="async" ' +
+      (size === "thumb" ? 'width="180" height="312"' : 'width="360" height="624"') + ">";
+  }
+
+  window.TAROT_ART = {
+    palette: PALETTE,
+    face: faceImage,
+    faceArt: faceSVG,
+    back: backSVG,
+    colorOf: colorOf,
+    cardId: cardId
+  };
 })();

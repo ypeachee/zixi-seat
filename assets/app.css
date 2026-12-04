@@ -1501,14 +1501,10 @@ body:not([data-step="3"]) .draw-action-bar {
 }
 
 .tarot-meaning {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   color: var(--text-2);
   font-size: 14px;
   line-height: 1.6;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .tarot-note {
@@ -2467,9 +2463,24 @@ summary {
 
 .tarot-art {
   width: 100%;
-  max-width: 132px;
-  margin: 0 auto 12px;
+  max-width: 208px;
+  margin: 0 auto 14px;
   color: inherit;
+}
+
+/* 真实牌面（RWS 1909）：4:7 竖版，圆角收边，避免白卡边直角撞在深色卡片里 */
+.tarot-art .tarot-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--card-color) 24%, rgba(255, 255, 255, 0.10));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* 逆位就把牌面转 180°，跟文字标注对得上 */
+.tarot-art .tarot-img.is-reversed {
+  transform: rotate(180deg);
 }
 
 .tarot-kw {
