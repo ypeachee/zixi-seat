@@ -552,6 +552,7 @@ def check_m5_polish_contract() -> None:
         "index": [
             "data/cities.js", "data/seat.js", "data/tarot.js", "data/tarot-lore.js",
             "assets/tarot-art.js", "data/qr.js", "assets/room.js", "assets/app.js",
+            "assets/smoke-out.js",
         ],
         "share": [
             "data/seat.js", "data/tarot.js", "data/tarot-lore.js",
