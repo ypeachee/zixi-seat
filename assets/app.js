@@ -395,6 +395,25 @@
     state.sex = els.sexSelect.value;
   }
 
+  // 校验失败时把视口带回第一个没填的地方，并把焦点交给它（手机端会直接弹键盘）
+  function focusInvalidField(el) {
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    } catch (_) {
+      el.scrollIntoView();
+    }
+    // 等平滑滚动起势再抢焦点，否则浏览器会用自己的滚动覆盖
+    window.setTimeout(() => {
+      try {
+        el.focus({ preventScroll: true });
+      } catch (_) {
+        try { el.focus(); } catch (__) { /* 忽略 */ }
+      }
+    }, reduce ? 0 : 350);
+  }
+
   function validateStep1(showError) {
     syncRoomState();
     const issues = [];
@@ -409,6 +428,14 @@
     els.next1.disabled = false;
     if (showError === false) return issues.length === 0;
     els.step1Error.textContent = issues.length ? `${issues.join('；')}。` : '';
+    if (issues.length) {
+      const firstInvalid = !state.room.city
+        ? els.citySelect
+        : (state.room.lon === null || state.room.lon < -180 || state.room.lon > 180)
+          ? els.longitudeInput
+          : els.doorSelect;
+      focusInvalidField(firstInvalid);
+    }
 
     if (state.birth && !state.sex) {
       els.step1Hint.textContent = '已填出生年；选了性别才叠八宅。';
@@ -1106,10 +1133,20 @@
       return;
     }
     const spread = selectedSpread();
+    const question = els.tarotQuestion ? els.tarotQuestion.value.trim() : '';
+    if (!question) {
+      els.drawError.textContent = '先写下这次想问的问题，再翻牌。';
+      if (els.tarotQuestion) {
+        els.tarotQuestion.setAttribute('aria-invalid', 'true');
+        focusInvalidField(els.tarotQuestion);
+      }
+      return;
+    }
     if (!validateTarotPicks(state.tarot.picks, spread)) {
       els.drawError.textContent = `请先选满 ${SPREADS[spread].length} 张。`;
       return;
     }
+    els.drawError.textContent = '';
     drawingLock = true;
     state.tarot.spread = spread;
     state.tarot.skip = false;
@@ -1236,43 +1273,99 @@
     return '小自习室座位少，确认方位后尽快坐下。';
   }
 
-  function buildTarotSummary(cards, bestDir) {
-    if (!cards.length) return '';
-    const first = cards[0];
-    const reversed = cards.find((card) => !card.upright);
-    const clean = (text) => String(text || '').replace(/^[^：]{0,14}：/, '').replace(/。$/, '');
-    const clauses = (text) => clean(text).split(/[，；]/).filter(Boolean);
-    const firstClause = clauses(first.primary)[0] || '';
-    const restClause = clauses(first.primary).slice(1).join('，');
-    const firstLine = `起点 · ${first.name}${first.upright ? '（正位）' : '（逆位）'}：${firstClause}。`;
-    let tensionLine;
-    if (!reversed) {
-      tensionLine = '张力 · 牌面无逆位，问题不在力度，而在第一步做得够不够稳。';
-    } else if (reversed === first) {
-      tensionLine = `张力 · 同一张牌翻成逆位，卡点就在这一环：${restClause || firstClause}。`;
-    } else {
-      tensionLine = `张力 · ${reversed.position}的${reversed.name}逆位，力气在那里用反了：${clauses(reversed.primary).slice(1).join('，') || clauses(reversed.primary)[0]}。`;
+  const TAROT_POSITION_FRAME = {
+    过去: '这件事的底子',
+    现在: '当下的状态',
+    未来: '照现在走会到的位置',
+    核心: '真正要答的题',
+    根源: '根子',
+    阻力: '挡住你的是',
+    潜力: '手上能用的资源是',
+    建议: '牌给的走法',
+    当前指引: '今天照这条走'
+  };
+
+  const TAROT_SUIT_MOVE = {
+    权杖: {
+      起步: '先动五分钟，翻开第一页，别等状态',
+      中段: '把节奏提上来，四十分钟不打断，响了才停',
+      收尾: '把这一段收口，写完手上这页再开新题'
+    },
+    圣杯: {
+      起步: '落座前静两分钟，把刚才的情绪留在门外',
+      中段: '找人说一句，把卡住的地方讲出来',
+      收尾: '记下今天哪一步真的有效，给自己一个交代'
+    },
+    宝剑: {
+      起步: '写三行：要做的事、卡在哪、下一步',
+      中段: '砍掉一半，只留最该做的那一件',
+      收尾: '复盘一刀，把今天空转的动作划掉'
+    },
+    星币: {
+      起步: '先把桌面摆好：水、计时器，只留一本资料',
+      中段: '用计时器压节奏，四十分钟一段，中间站起来',
+      收尾: '按量验收，今天做了几页报个数'
+    }
+  };
+
+  function tarotPhase(card) {
+    if (card.kind !== 'minor' || !card.rank) return '中段';
+    const i = Number(card.rank.i) || 1;
+    if (i <= 4) return '起步';
+    if (i <= 9) return '中段';
+    return '收尾';
+  }
+
+  function tarotSentence(card) {
+    const lore = loreFor(card);
+    let detail = '';
+    if (card.kind === 'major') {
+      detail = card.upright ? (lore && lore.up2) : (lore && lore.rev2);
+    } else if (lore && lore.rank) {
+      detail = card.upright ? lore.rank.up2 : lore.rank.rev2;
+    }
+    if (!detail) detail = card.primary || '';
+    // 牌名与 primary 开头重复「花色 · 阶名：阶段」，正文只留第二句
+    let body = String(detail).replace(/^[^：]{0,16}：/, '').replace(/。$/, '');
+    // 小牌：rank 文本被 4 个花色共用，补一句花色专属动作，避免「同阶必同句」
+    if (card.kind === 'minor' && card.suit) {
+      const move = (TAROT_SUIT_MOVE[card.suit.s] || {})[tarotPhase(card)];
+      if (move && body.indexOf(move) === -1) body = `${body}；${card.upright ? move : `先纠方向：${move}`}`;
+    }
+    const frame = TAROT_POSITION_FRAME[card.position] || '这张牌说';
+    const flag = card.upright ? '' : '（逆位）';
+    return `${card.position} · ${card.name}${flag}：${frame}——${body}。`;
+  }
+
+  function tarotExitLine(cards, bestDir) {
+    const focus = cards.find((card) => card.position === '建议')
+      || cards.find((card) => card.position === '未来')
+      || cards[cards.length - 1];
+    if (!focus) return '';
+    const lore = loreFor(focus);
+    const phase = tarotPhase(focus);
+    const suitKey = focus.kind === 'minor' && focus.suit ? focus.suit.s : '';
+    let move = (TAROT_SUIT_MOVE[suitKey] || {})[phase];
+    if (!move && focus.kind === 'major' && lore && lore.study) move = lore.study;
+    if (!move && lore && lore.suit && lore.suit.study) move = lore.suit.study;
+    if (!move) move = '先做最小的那一步，别先整理东西';
+    let prefix = '';
+    if (!focus.upright) {
+      const fix = focus.kind === 'major'
+        ? (lore && lore.rev2)
+        : (lore && lore.rank ? lore.rank.rev2 : '');
+      if (fix) prefix = `先解卡点——${String(fix).replace(/。$/, '')}；`;
     }
     const startAt = timeRange(SEAT_DATA.days[state.date].shichen[state.shichen].h).split('–')[0];
-    const focus = reversed || first;
-    const suitKey = focus.kind === 'minor' && focus.suit ? focus.suit.s : '';
-    const SUIT_ACTION = {
-      权杖: '把资料合上，直接做第一题，做不动再翻书',
-      圣杯: '落座前先静两分钟，把刚才的情绪留在门外',
-      宝剑: '先写三行：要解决什么、卡在哪里、下一步是什么',
-      星币: '先把水杯、计时器摆好，按 40 分钟一段开始'
-    };
-    const lore = loreFor(focus);
-    let action = SUIT_ACTION[suitKey];
-    if (!action && focus.kind === 'major' && lore) action = lore.study;
-    if (!action) action = '先做最小的一步，别先整理东西';
-    if (!focus.upright && lore) {
-      const fix = focus.kind === 'major' ? lore.rev2 : (lore.rank ? lore.rank.rev2 : '');
-      if (fix) action = `${fix.replace(/。$/, '')}；然后${action}`;
-    }
-    action = String(action).replace(/[。；]$/, '');
-    const actionLine = `出口 · 按${focus.position}牌：${action}，${startAt} 前坐到 ${bestDir} 区。`;
-    return [firstLine, tensionLine, actionLine].join(' ');
+    return `出口 · 按${focus.position === '当前指引' ? '这张牌' : focus.position + '牌'} ${focus.name}：${prefix}${String(move).replace(/。$/, '')}，${startAt} 前坐到 ${bestDir} 区。`;
+  }
+
+  function buildTarotReading(cards, bestDir) {
+    if (!cards || !cards.length) return [];
+    const lines = cards.map(tarotSentence);
+    const exit = tarotExitLine(cards, bestDir);
+    if (exit) lines.push(exit);
+    return lines;
   }
 
 
@@ -1497,7 +1590,10 @@
 
     if (!state.tarot.skip && tarotCards.length) {
       els.tarotSummaryWrap.hidden = false;
-      els.tarotSummary.textContent = buildTarotSummary(tarotCards, best.dir);
+      const reading = buildTarotReading(tarotCards, best.dir);
+      els.tarotSummary.innerHTML = reading
+        .map((line) => `<p class="tarot-reading-line">${escapeHTML(line)}</p>`)
+        .join('');
       if (els.tarotMini && window.TAROT_ART) {
         els.tarotMini.hidden = false;
         els.tarotMini.innerHTML = tarotCards.map((card) => {
@@ -1894,6 +1990,17 @@
     }, { passive: false });
 
     els.flipTarot.addEventListener('click', flipSelectedCards);
+
+    if (els.tarotQuestion) {
+      els.tarotQuestion.addEventListener('input', () => {
+        if (els.tarotQuestion.value.trim()) {
+          els.tarotQuestion.setAttribute('aria-invalid', 'false');
+          if (els.drawError.textContent === '先写下这次想问的问题，再翻牌。') {
+            els.drawError.textContent = '';
+          }
+        }
+      });
+    }
     els.clearPicks.addEventListener('click', clearRevealedTarot);
     els.reproduceSeed.addEventListener('click', reproduceFromInput);
     els.redrawTarot.addEventListener('click', redrawTarot);

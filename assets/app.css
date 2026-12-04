@@ -1383,6 +1383,7 @@ body:not([data-step="3"]) .draw-action-bar {
 }
 
 .tarot-card {
+  display: flex;
   min-width: 0;
   min-height: 264px;
   perspective: 1000px;
@@ -1390,8 +1391,10 @@ body:not([data-step="3"]) .draw-action-bar {
 
 .tarot-card-inner {
   position: relative;
+  display: flex;
   width: 100%;
   min-height: 264px;
+  flex: 1 1 auto;
   transform: rotateY(0deg);
   transform-style: preserve-3d;
   transition: transform 480ms cubic-bezier(.2, .9, .25, 1);
@@ -1430,6 +1433,10 @@ body:not([data-step="3"]) .draw-action-bar {
 }
 
 .tarot-front {
+  /* 正面回到文档流里，卡面高度由牌义文字决定，手机上不再被裁 */
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
   background: var(--reading);
   transform: rotateY(180deg);
 }
