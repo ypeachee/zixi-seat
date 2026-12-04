@@ -54,7 +54,8 @@ def html_references(path: Path) -> list[str]:
 def missing_references(path: Path) -> list[str]:
     missing = []
     for reference in html_references(path):
-        if reference.startswith(("data:", "#")):
+        # 绝对地址是 canonical / og:image 这类元数据，不是本站资源，也不是页面请求
+        if reference.startswith(("data:", "#", "http://", "https://", "mailto:")):
             continue
         target = (ROOT / reference).resolve()
         try:
@@ -99,6 +100,13 @@ def check_forbidden_resources() -> None:
             )
         # 内联 SVG 的 XML 命名空间不是网络请求，任何 JS 里都允许
         text = text.replace("http://www.w3.org/2000/svg", "")
+        # canonical / og / twitter 是给爬虫看的元数据，浏览器不会去请求，不算外链
+        text = re.sub(
+            r'<(?:link|meta)\b[^>]*\b(?:rel="canonical"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>',
+            "",
+            text,
+            flags=re.IGNORECASE,
+        )
         for token in banned:
             if token in text:
                 violations.append(f"{path.relative_to(ROOT)}: {token}")
