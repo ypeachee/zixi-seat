@@ -1392,6 +1392,22 @@
       hint: '设一个截止时间，到点就选，不再权衡' }
   ];
 
+  // 明显跟选座无关的问题：照抽，但先把话说清楚，别硬套自习建议
+  const TAROT_OFFTOPIC = [
+    { key: '吃饭', kw: ['吃什么', '吃啥', '午饭', '中饭', '晚饭', '早饭', '早餐', '夜宵', '外卖', '食堂', '餐厅', '奶茶', '喝什么'] },
+    { key: '天气', kw: ['天气', '下雨', '降温', '冷不冷', '热不热', '穿什么'] },
+    { key: '娱乐', kw: ['电影', '追剧', '游戏', '打球', '唱歌', '出去玩'] }
+  ];
+
+  function detectOffTopic(question) {
+    const text = String(question || '').toLowerCase();
+    if (!text) return null;
+    for (const item of TAROT_OFFTOPIC) {
+      if (item.kw.some((kw) => text.indexOf(kw) >= 0)) return item;
+    }
+    return null;
+  }
+
   function detectTopic(question) {
     const text = String(question || '').toLowerCase();
     if (!text) return null;
@@ -1405,8 +1421,13 @@
     const text = String(question || '').trim();
     if (!text) return '';
     const topic = detectTopic(text);
+    const off = detectOffTopic(text);
     const upright = cards.filter((card) => card.upright).length;
     const stance = upright === cards.length ? '牌面统一支持' : (upright === 0 ? '牌面一致劝停' : (upright * 2 > cards.length ? '牌面偏支持' : '牌面偏劝停'));
+    if (off) {
+      return `你问的：「${text}」。这是${off.key}上的事，跟选座不在一条线上——牌我照抽，牌义仍按自习角度念；` +
+        `要问坐哪边、几点到、先学哪科，换个问法更准。${cards.length} 张里 ${upright} 张正位，${stance}。`;
+    }
     const topicPart = topic ? `按「${topic.key}」这条线看：${topic.hint}；` : '';
     return `你问的：「${text}」。${topicPart}${cards.length} 张里 ${upright} 张正位，${stance}。`;
   }
