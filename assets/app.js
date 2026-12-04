@@ -1318,22 +1318,24 @@
 
   function tarotSentence(card) {
     const lore = loreFor(card);
-    let detail = '';
-    if (card.kind === 'major') {
-      detail = card.upright ? (lore && lore.up2) : (lore && lore.rev2);
-    } else if (lore && lore.rank) {
-      detail = card.upright ? lore.rank.up2 : lore.rank.rev2;
-    }
-    if (!detail) detail = card.primary || '';
-    // 牌名与 primary 开头重复「花色 · 阶名：阶段」，正文只留第二句
-    let body = String(detail).replace(/^[^：]{0,16}：/, '').replace(/。$/, '');
-    // 小牌：rank 文本被 4 个花色共用，补一句花色专属动作，避免「同阶必同句」
-    if (card.kind === 'minor' && card.suit) {
-      const move = (TAROT_SUIT_MOVE[card.suit.s] || {})[tarotPhase(card)];
-      if (move && body.indexOf(move) === -1) body = `${body}；${card.upright ? move : `先纠方向：${move}`}`;
-    }
     const frame = TAROT_POSITION_FRAME[card.position] || '这张牌说';
     const flag = card.upright ? '' : '（逆位）';
+
+    if (card.kind === 'major') {
+      const line = card.upright ? (lore && lore.up2) : (lore && lore.rev2);
+      const body = String(line || card.primary || '').replace(/。$/, '');
+      return `${card.position} · ${card.name}${flag}：${frame}——${body}。`;
+    }
+
+    // 小牌：阶名给「状态」，花色给「动作」，两段各司其职，不重复说同一件事
+    const state = card.rank && card.rank.stage
+      ? String(card.rank.stage).replace(/^[^：]{1,6}：/, '').replace(/。$/, '')
+      : '';
+    const move = (TAROT_SUIT_MOVE[card.suit ? card.suit.s : ''] || {})[tarotPhase(card)] || '';
+    const parts = [];
+    if (state) parts.push(state);
+    if (move) parts.push(card.upright ? move : `逆位先纠：${move}`);
+    const body = parts.join('；') || String(card.primary || '').replace(/^[^：]{0,16}：/, '').replace(/。$/, '');
     return `${card.position} · ${card.name}${flag}：${frame}——${body}。`;
   }
 
@@ -1342,22 +1344,9 @@
       || cards.find((card) => card.position === '未来')
       || cards[cards.length - 1];
     if (!focus) return '';
-    const lore = loreFor(focus);
-    const phase = tarotPhase(focus);
-    const suitKey = focus.kind === 'minor' && focus.suit ? focus.suit.s : '';
-    let move = (TAROT_SUIT_MOVE[suitKey] || {})[phase];
-    if (!move && focus.kind === 'major' && lore && lore.study) move = lore.study;
-    if (!move && lore && lore.suit && lore.suit.study) move = lore.suit.study;
-    if (!move) move = '先做最小的那一步，别先整理东西';
-    let prefix = '';
-    if (!focus.upright) {
-      const fix = focus.kind === 'major'
-        ? (lore && lore.rev2)
-        : (lore && lore.rank ? lore.rank.rev2 : '');
-      if (fix) prefix = `先解卡点——${String(fix).replace(/。$/, '')}；`;
-    }
     const startAt = timeRange(SEAT_DATA.days[state.date].shichen[state.shichen].h).split('–')[0];
-    return `出口 · 按${focus.position === '当前指引' ? '这张牌' : focus.position + '牌'} ${focus.name}：${prefix}${String(move).replace(/。$/, '')}，${startAt} 前坐到 ${bestDir} 区。`;
+    const label = focus.position === '当前指引' ? '这张牌' : `${focus.position}牌`;
+    return `出口 · ${startAt} 前坐到 ${bestDir} 区，先照${label}「${focus.name}」那条做；这一轮做完再决定要不要挪位。`;
   }
 
   function buildTarotReading(cards, bestDir) {

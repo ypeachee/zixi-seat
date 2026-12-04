@@ -3708,3 +3708,30 @@ body[data-step="4"] .page-shell {
   fill: none;
   opacity: 0.55;
 }
+
+/* 塔罗小结：改成逐张一段，位置在前、句子在后 */
+#tarotSummary {
+  max-width: 760px;
+  margin-top: 12px;
+}
+
+#tarotSummary .tarot-reading-line {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+#tarotSummary .tarot-reading-line:last-child {
+  margin-bottom: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+@media (max-width: 560px) {
+  #tarotSummary .tarot-reading-line {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
