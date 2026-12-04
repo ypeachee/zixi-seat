@@ -319,6 +319,58 @@
     return `${pad(start)}:00–${pad(end)}:00`;
   }
 
+  function slotBounds(shichen) {
+    const day = SEAT_DATA.days[state.date];
+    const sc = day && day.shichen[shichen];
+    if (!sc) return null;
+    const range = timeRange(sc.h);
+    const [startText, endText] = range.split('–');
+    const toMin = (text) => {
+      const [hour, minute] = String(text).split(':').map(Number);
+      return hour * 60 + minute;
+    };
+    let end = toMin(endText);
+    if (end === 0) end = 1440;
+    return { start: toMin(startText), end, startText, endText, range };
+  }
+
+  function nowMinutes() {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  }
+
+  function todayISO() {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  // 相对"现在"的位置：进行中 / 还没到 / 已经过去 / 不是今天
+  function slotPhase(shichen) {
+    if (state.date !== todayISO()) return 'other';
+    const bounds = slotBounds(shichen);
+    if (!bounds) return 'other';
+    const now = nowMinutes();
+    if (now < bounds.start) return 'future';
+    if (now >= bounds.end) return 'past';
+    return 'live';
+  }
+
+  function currentShichen() {
+    const day = SEAT_DATA.days[state.date];
+    if (!day) return '';
+    const names = Object.keys(day.shichen);
+    const now = nowMinutes();
+    for (const name of names) {
+      const bounds = slotBounds(name);
+      if (bounds && now >= bounds.start && now < bounds.end) return name;
+    }
+    for (const name of names) {
+      const bounds = slotBounds(name);
+      if (bounds && now < bounds.start) return name;
+    }
+    return names[names.length - 1] || '';
+  }
+
   function shiftClock(hhmm, minutes) {
     const [h, m] = String(hhmm).split(':').map(Number);
     const total = ((h * 60 + m + minutes) % 1440 + 1440) % 1440;
@@ -1185,7 +1237,7 @@
     const parts = raw.split(/[\s,，]+/).filter(Boolean);
     const seed = Number(parts[0]);
     if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
-      els.seedError.textContent = 'seed 必须是 0 到 4294967295 之间的整数。';
+      els.seedError.textContent = 'seed 需要是 0 到 4294967295 之间的整数。';
       return null;
     }
     const spread = selectedSpread();
@@ -1196,7 +1248,7 @@
     } else {
       picks = parts.slice(1).map((part) => Number(part));
       if (!validateTarotPicks(picks, spread)) {
-        els.seedError.textContent = `picks 必须是 ${limit} 个不重复的 0–77 牌堆索引。`;
+        els.seedError.textContent = `picks 需要是 ${limit} 个不重复的 0–77 牌堆索引。`;
         return null;
       }
     }
@@ -1363,9 +1415,21 @@
       || cards.find((card) => card.position === '未来')
       || cards[cards.length - 1];
     if (!focus) return '';
-    const startAt = timeRange(SEAT_DATA.days[state.date].shichen[state.shichen].h).split('–')[0];
+    const bounds = slotBounds(state.shichen);
+    if (!bounds) return '';
+    const phase = slotPhase(state.shichen);
     const label = focus.position === '当前指引' ? '这张牌' : `${focus.position}牌`;
-    return `出口 · ${startAt} 前坐到 ${bestDir} 区，先照${label}「${focus.name}」那条做；这一轮做完再决定要不要挪位。`;
+
+    // 已经过去的时段不该再叫人"七点前到"：让回去重选，而不是给一条做不到的指令
+    if (phase === 'past') {
+      return `出口 · 这档（${bounds.range}）已经过了；回第②步换成当前时段，方位会跟着重算。`;
+    }
+    const when = phase === 'live'
+      ? `现在就去 ${bestDir} 区坐，${bounds.endText} 前不用换位`
+      : (phase === 'future'
+        ? `${bounds.startText} 前坐到 ${bestDir} 区`
+        : `${bounds.range} 这档去 ${bestDir} 区`);
+    return `出口 · ${when}；先照${label}「${focus.name}」那条做，这一轮做完再决定要不要挪位。`;
   }
 
   const TAROT_TOPICS = [
@@ -1387,25 +1451,27 @@
     { key: '人际', kw: ['朋友', '室友', '家人', '父母', '同学', '冲突', '吵架', '群里'],
       answer: '先找那个人说清一句，别在群里绕',
       hint: '直接对当事人说，减少中间传话' },
+    { key: '吃饭', kw: ['吃什么', '吃啥', '午饭', '中饭', '晚饭', '早饭', '早餐', '夜宵', '外卖', '食堂', '餐厅', '奶茶', '喝什么'],
+      answer: '选 15 分钟内能吃上的那家，别再比第三家',
+      hint: '饿的时候决策质量最差，先吃饱再挑' },
+    { key: '天气', kw: ['天气', '下雨', '降温', '冷不冷', '热不热', '穿什么'],
+      answer: '按最坏情况带：伞、一件外套，就够了',
+      hint: '出门前看一眼实时降水，别信昨天的预报' },
+    { key: '娱乐', kw: ['电影', '追剧', '游戏', '打球', '唱歌', '出去玩'],
+      answer: '挑一件能随时停下来的，别开需要连坐三小时的头',
+      hint: '先把结束时间定好，玩起来才不心虚' },
     { key: '选择', kw: ['要不要', '该不该', '选', '还是', '二选一', '哪个', '值不值'],
       answer: '两个选项各写三条理由，今天就定一个',
       hint: '设一个截止时间，到点就选，不再权衡' }
   ];
 
-  // 明显跟选座无关的问题：照抽，但先把话说清楚，别硬套自习建议
-  const TAROT_OFFTOPIC = [
-    { key: '吃饭', kw: ['吃什么', '吃啥', '午饭', '中饭', '晚饭', '早饭', '早餐', '夜宵', '外卖', '食堂', '餐厅', '奶茶', '喝什么'] },
-    { key: '天气', kw: ['天气', '下雨', '降温', '冷不冷', '热不热', '穿什么'] },
-    { key: '娱乐', kw: ['电影', '追剧', '游戏', '打球', '唱歌', '出去玩'] }
-  ];
+  // 跟"选座/学习"无关的问题用通用牌义（不套自习落点），学习相关问题才用自习那套
+  const STUDY_PATTERN = /坐|自习|图书馆|到馆|占座|换位|挪位|几点|迟到|早到|学|考|复习|背|论文|作业|上课|课|题|分数|政治|英语|数学|物理|化学|历史|专业|刷题|预习|笔记|四六级/;
 
-  function detectOffTopic(question) {
-    const text = String(question || '').toLowerCase();
-    if (!text) return null;
-    for (const item of TAROT_OFFTOPIC) {
-      if (item.kw.some((kw) => text.indexOf(kw) >= 0)) return item;
-    }
-    return null;
+  function tarotMode(question) {
+    const text = String(question === undefined ? (state.tarot && state.tarot.question) || '' : question).trim();
+    if (!text) return 'study';
+    return STUDY_PATTERN.test(text) ? 'study' : 'general';
   }
 
   function detectTopic(question) {
@@ -1421,13 +1487,8 @@
     const text = String(question || '').trim();
     if (!text) return '';
     const topic = detectTopic(text);
-    const off = detectOffTopic(text);
     const upright = cards.filter((card) => card.upright).length;
     const stance = upright === cards.length ? '牌面统一支持' : (upright === 0 ? '牌面一致劝停' : (upright * 2 > cards.length ? '牌面偏支持' : '牌面偏劝停'));
-    if (off) {
-      return `你问的：「${text}」。这是${off.key}上的事，跟选座不在一条线上——牌我照抽，牌义仍按自习角度念；` +
-        `要问坐哪边、几点到、先学哪科，换个问法更准。${cards.length} 张里 ${upright} 张正位，${stance}。`;
-    }
     const topicPart = topic ? `按「${topic.key}」这条线看：${topic.hint}；` : '';
     return `你问的：「${text}」。${topicPart}${cards.length} 张里 ${upright} 张正位，${stance}。`;
   }
