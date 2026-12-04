@@ -1110,6 +1110,27 @@ html[data-theme="light"] input[type="date"] {
   background: var(--accent-weak);
 }
 
+/* 相对"现在"的位置：已经过去的时段压暗，正在进行的标出来 */
+.time-chip[data-phase="past"] {
+  opacity: 0.55;
+}
+
+.time-phase {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.time-phase--live {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .time-main {
   display: flex;
   min-width: 0;

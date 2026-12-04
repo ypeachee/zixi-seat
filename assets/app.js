@@ -638,6 +638,17 @@
     return { shichen, sc, ranked, best: ranked[0], second: ranked[1] };
   }
 
+  // 没选过时段就按"现在"落在哪一档，省得九点来的人被默认到早上七点
+  function autoPickCurrentSlot() {
+    const day = SEAT_DATA.days[state.date];
+    if (!day) return false;
+    if (state.shichen && day.shichen[state.shichen]) return false;
+    const auto = currentShichen();
+    if (!auto) return false;
+    state.shichen = auto;
+    return true;
+  }
+
   function renderTimeChips() {
     const day = SEAT_DATA.days[state.date];
     els.timeChips.innerHTML = '';
@@ -653,10 +664,16 @@
       button.className = 'time-chip';
       button.dataset.shichen = shichen;
       button.setAttribute('aria-pressed', state.shichen === shichen ? 'true' : 'false');
+      const phase = slotPhase(shichen);
+      if (phase === 'live' || phase === 'past') button.dataset.phase = phase;
+      const phaseTag = phase === 'live'
+        ? '<span class="time-phase time-phase--live">进行中</span>'
+        : phase === 'past' ? '<span class="time-phase">已过</span>' : '';
       button.innerHTML = `
         <span class="time-main">
           <span class="time-shichen">${escapeHTML(shichen)}</span>
           <span class="time-range">${timeRange(sc.h)}</span>
+          ${phaseTag}
         </span>
         <span class="time-meta">${escapeHTML(day.gz)}日 · ${escapeHTML(sc.dun)}${escapeHTML(sc.ju)}局</span>
         <span class="time-best">最高<strong>${escapeHTML(summary.best.dir)} ${formatScore(summary.best.score)}</strong></span>
@@ -685,8 +702,15 @@
     });
 
     if (step === 2) {
+      const autoPicked = autoPickCurrentSlot();
       renderSolarTime();
       renderTimeChips();
+      if (autoPicked) {
+        const bounds = slotBounds(state.shichen);
+        els.step2Error.textContent = bounds
+          ? `已按现在的时间选了「${state.shichen}」（${bounds.range}），要换就点别的格子。`
+          : '';
+      }
     }
     if (step === 3) {
       renderTarotStep();
@@ -997,17 +1021,18 @@
         ? `${card.rank.stage}。`
         : `受阻／过度：${card.rank.stage}。`);
     const lore = loreFor(card);
+    const general = tarotMode() === 'general';
     let kw = '';
     let extra = '';
     let study = '';
     if (card.kind === 'major' && lore) {
       kw = lore.kw;
-      extra = card.upright ? lore.up2 : lore.rev2;
-      study = lore.study;
+      extra = general ? '' : (card.upright ? lore.up2 : lore.rev2);
+      study = general ? '' : lore.study;
     } else if (lore && lore.rank) {
       kw = `${card.suit ? card.suit.s : ''} · ${lore.rank.kw}`;
-      extra = card.upright ? lore.rank.up2 : lore.rank.rev2;
-      study = (lore.card && lore.card.seat) || (card.kind === 'minor' && lore.suit ? lore.suit.study : '');
+      extra = general ? '' : (card.upright ? lore.rank.up2 : lore.rank.rev2);
+      study = general ? '' : ((lore.card && lore.card.seat) || (card.kind === 'minor' && lore.suit ? lore.suit.study : ''));
     }
     const art = window.TAROT_ART
       ? window.TAROT_ART.face({
@@ -1375,10 +1400,18 @@
     return '收尾';
   }
 
-  function tarotSentence(card) {
+  function tarotSentence(card, mode) {
     const lore = loreFor(card);
     const frame = TAROT_POSITION_FRAME[card.position] || '这张牌说';
     const flag = card.upright ? '' : '（逆位）';
+
+    // 通用模式：只用中性牌义，不塞"翻开第一页""例题"这类自习动作
+    if (mode === 'general') {
+      const base = card.kind === 'major'
+        ? (card.upright ? card.up : card.rev)
+        : (card.upright ? card.rank.stage : `受阻／过度：${card.rank.stage}`);
+      return `${card.position} · ${card.name}${flag}：${frame}——${String(base || '').replace(/。$/, '')}。`;
+    }
 
     if (card.kind === 'major') {
       const line = card.upright ? (lore && lore.up2) : (lore && lore.rev2);
@@ -1433,7 +1466,7 @@
   }
 
   const TAROT_TOPICS = [
-    { key: '学业', kw: ['考', '复习', '学', '背', '论文', '作业', '课', '题', '研', '分数', '背书', '英语', '数学', '专业课'],
+    { key: '学业', kw: ['考', '复习', '学', '背', '论文', '作业', '课', '题', '研', '分数', '背书', '英语', '数学', '专业课', '政治', '物理', '化学', '历史', '刷题', '预习', '笔记'],
       answer: '把问题拆成一道今天能做完的题',
       hint: '先定今天主攻的那一科，其余按保底量走' },
     { key: '工作', kw: ['面', '工作', '实习', '简历', '项目', '汇报', 'ppt', '老板', '同事', 'offer', '邮件'],
@@ -1496,10 +1529,11 @@
   function buildTarotReading(cards, bestDir) {
     if (!cards || !cards.length) return [];
     const question = (state.tarot && state.tarot.question) || '';
+    const mode = tarotMode(question);
     const lines = [];
     const questionLine = buildQuestionLine(question, cards);
     if (questionLine) lines.push(questionLine);
-    lines.push(...cards.map(tarotSentence));
+    lines.push(...cards.map((card) => tarotSentence(card, mode)));
     const topic = detectTopic(question);
     if (topic) lines.push(`落到${topic.key}上：${topic.answer}。`);
     const exit = tarotExitLine(cards, bestDir);
